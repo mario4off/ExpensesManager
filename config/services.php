@@ -14,6 +14,14 @@ return [
     |
     */
 
+    'bedrock' => [
+        'region' => env('BEDROCK_REGION', env('AWS_DEFAULT_REGION', 'eu-south-2')),
+        'knowledge_base_id' => env('BEDROCK_KNOWLEDGE_BASE_ID'),
+        'data_source_id' => env('BEDROCK_DATA_SOURCE_ID'),
+        'results' => (int) env('BEDROCK_RESULTS', 5),
+        'timeout' => (int) env('BEDROCK_TIMEOUT', 15),
+    ],
+
     'ollama' => [
         'url' => env('OLLAMA_URL', 'http://localhost:11434'),
         'model' => env('OLLAMA_MODEL', 'qwen3:8b'),
