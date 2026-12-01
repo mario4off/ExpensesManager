@@ -1,7 +1,7 @@
 # Constitución — ExpensesManager
 1. Stack fijo: Laravel + Filament + Livewire + Pest; MySQL (base de datos), S3 (documentos), Ollama local (modelo del chat, provisional para pruebas e intercambiable por OpenAI) y Bedrock (RAG). Nada fuera sin aprobación.
 2. Filament primero: todo el CRUD con recursos de Filament; solo el asistente es Livewire propio.
-3. Fases en orden: conversación en sesión → SQL → RAG. Una fase por spec; no se adelanta la siguiente.
+3. Fases en orden: conversación en sesión → RAG → SQL. Una fase por spec; no se adelanta la siguiente.
 4. Conversación efímera: el historial vive solo en la sesión de Laravel, sin tablas ni ficheros propios, y se pierde al cerrar sesión.
 5. SQL seguro: el asistente solo ejecuta consultas de solo lectura, acotadas al usuario autenticado.
 6. Documentos en S3: ningún documento en disco local.

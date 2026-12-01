@@ -55,7 +55,7 @@ Simular una gestoría ficticia con dos áreas, **Facturas** y **Seguros**, para 
 - **RF-18** El sistema solo aceptará documentos PDF o PNG de hasta 10 MB.
 - **RF-19** Si un documento no cumple formato o tamaño, el sistema lo rechazará con un mensaje en español y no lo almacenará, ni en S3 ni como registro de documento.
 - **RF-20** El sistema almacenará los documentos únicamente en S3, nunca en disco local.
-- **RF-21** Cuando el sistema guarde un documento en S3, le añadirá un metadato con su área (`invoices` o `insurance_policies`).
+- **RF-21** Cuando el sistema guarde un documento en S3, registrará su área (`invoices` o `insurance_policies`) en un `.metadata.json` junto al archivo, y no como metadato del objeto (spec 003).
 - **RF-22** Si falla la subida a S3, el sistema no guardará el registro, informará en español y no dejará registros de documento sin archivo.
 - **RF-23** Cuando se quite el documento de un registro o se elimine el registro, el sistema borrará también el archivo de S3.
 - **RF-24** Si falla el borrado en S3, el sistema informará del error en español y no eliminará el registro, para no dejar archivos huérfanos ni registros sin archivo.

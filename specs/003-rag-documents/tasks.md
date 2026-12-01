@@ -6,7 +6,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 ## Fase 0 — Enmiendas
 
-- [ ] **T01 — Enmendar la constitución, `AGENTS.md` y la spec 001.** Regla 3: conversación → RAG → SQL. `AGENTS.md`: fases en ese orden y regla de subidas con el `.metadata.json` como metadato de área. Spec 001: RF-21 describe el `.metadata.json` en lugar del metadato del objeto S3. Depende de: —. RF: —
+- [x] **T01 — Enmendar la constitución, `AGENTS.md` y la spec 001.** Regla 3: conversación → RAG → SQL. `AGENTS.md`: fases en ese orden y regla de subidas con el `.metadata.json` como metadato de área. Spec 001: RF-21 describe el `.metadata.json` en lugar del metadato del objeto S3. Depende de: —. RF: —
   **Hecho cuando:** el usuario aprueba el texto y los tres documentos son coherentes con esta spec.
 
 ## Fase 1 — Base/

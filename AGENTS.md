@@ -16,8 +16,8 @@ El foco del proyecto es **experimentar con la creación del chatbot**; el resto 
 ## Fases del chatbot
 
 1. Asistente Livewire con conversación en sesión y modelo local de Ollama provisional intermcabiable.
-2. Consultas SQL sobre gastos y categorías.
-3. RAG con Bedrock sobre los documentos de S3.
+2. RAG con Bedrock sobre los documentos de S3.
+3. Consultas SQL sobre gastos y categorías.
 
 Implementa solo la fase pedida. No adelantes fases posteriores.
 
@@ -43,7 +43,7 @@ Implementa solo la fase pedida. No adelantes fases posteriores.
 - Lee `docs/constitution.md` antes de tocar código.
 - Usa recursos, formularios y tablas de Filament para todo lo que no sea el asistente. No crees controladores ni vistas Blade a mano para el CRUD.
 - El asistente es un componente Livewire propio, no un widget de Filament.
-- Subidas de documentos: disco `s3`, con metadato de área. No guardes documentos en local.
+- Subidas de documentos: disco `s3`, con el área en un `.metadata.json` junto al documento (el metadato que lee la Knowledge Base). No guardes documentos en local.
 - Toda consulta SQL del asistente debe ser de solo lectura y limitada al usuario autenticado.
 - Credenciales de AWS y claves solo en `.env`; nunca en código ni en commits.
 - No añadas dependencias nuevas sin preguntar.
