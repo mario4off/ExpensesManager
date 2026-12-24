@@ -15,6 +15,8 @@ return [
     */
 
     'bedrock' => [
+        'key' => env('AWS_ACCESS_KEY_ID'),
+        'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('BEDROCK_REGION', env('AWS_DEFAULT_REGION', 'eu-south-2')),
         'knowledge_base_id' => env('BEDROCK_KNOWLEDGE_BASE_ID'),
         'data_source_id' => env('BEDROCK_DATA_SOURCE_ID'),
