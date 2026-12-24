@@ -15,7 +15,7 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 - **Sincronización:** un trabajo en cola sencillo tras cada cambio de documento, sin agrupar ni reintentar, más un comando artisan para la carga inicial y la resincronización manual.
 - **Contexto en sesión:** el historial guarda respuestas y referencias de fuentes, nunca fragmentos de documentos. Los fragmentos solo existen mientras se responde el mensaje; para un seguimiento, el modelo vuelve a buscar, acotando al documento si procede. Nada se persiste fuera de la sesión (regla 4).
 - **Fuentes:** nombre del archivo, factura o póliza asociada y un enlace "Abrir registro" a su edición en Filament.
-- **Tests:** solo el aislamiento entre áreas, escritos primero y verificados en rojo (regla 8). El resto se verifica a mano.
+- **Tests:** solo el aislamiento entre áreas, escritos primero y verificados en rojo (regla 8). El resto se comprueba con los servicios simulados.
 - **Sin cambios estructurales:** ni dependencias nuevas (el SDK de AWS ya está instalado) ni cambios de esquema.
 
 ## Requisitos funcionales (EARS)
@@ -78,6 +78,6 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 
 1. T01 aplicado: regla 3, fases de `AGENTS.md`, regla de subidas de `AGENTS.md` y RF-21 de la spec 001 coherentes con esta spec.
 2. Los tests de aislamiento (RF-08, RF-09 y RF-15) se escriben primero, fallan en rojo y luego pasan. Bedrock, S3 y el modelo están mockeados.
-3. Con Ollama y Bedrock reales, el usuario comprueba a mano RF-01 a RF-17.
+3. RF-01 a RF-17 comprobados con S3, Bedrock y el modelo simulados.
 4. Sin dependencias nuevas ni migraciones; ningún secreto en código ni commits.
 5. `./vendor/bin/pest` en verde y `./vendor/bin/pint` sin cambios.

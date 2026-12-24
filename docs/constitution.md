@@ -7,7 +7,7 @@
 6. Documentos en S3: ningún documento en disco local.
 7. Secretos en `.env`: nunca en código, tests ni commits.
 8. Test primero en lo crítico: autorización (rol `admin` y permisos de área), validaciones de negocio y documentos en S3 llevan un test Pest escrito antes y verificado en rojo. Configuración, apariencia y comportamiento estándar de Laravel o Filament no llevan test; se verifican a mano.
-9. Servicios externos mockeados: los tests nunca llaman a S3, Bedrock, Ollama ni OpenAI reales.
+9. Servicios externos mockeados: los tests nunca llaman a S3, Bedrock, Ollama ni OpenAI reales. El agente tampoco los llama nunca, ni siquiera para leer o probar: ni con tinker, comandos, scripts o el navegador. Si una tarea parece pedirlo, para y pregunta.
 10. Calidad: `./vendor/bin/pint` sin cambios y `./vendor/bin/pest` en verde antes de cada commit.
 11. Idioma: referencias (código, nombres de clases, métodos, variables, tablas, claves) en inglés; mensajes al usuario en español.
 12. Dependencias y esquema: no se añaden paquetes ni se cambia el esquema de BD sin preguntar.

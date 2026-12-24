@@ -100,14 +100,13 @@ Solo aislamiento entre áreas (regla 8), escritos antes del código y verificado
 - **Verificación (RF-09):** se descartan los resultados de otra área, con metadatos que no coinciden con `documents`, de documentos borrados o sin registro.
 - **Fuentes (RF-15):** "Abrir registro" no aparece para un registro que el usuario no puede ver.
 
-El resto (indexación, sincronización, herramienta, respuestas, interfaz) se verifica a mano.
+El resto (indexación, sincronización, herramienta, respuestas, interfaz) se comprueba con los servicios simulados.
 
-## Puesta en marcha
+## Puesta en marcha (la hace el usuario)
 
 1. Variables en `.env` (ver `.env.example`): `BEDROCK_REGION`, `BEDROCK_KNOWLEDGE_BASE_ID`, `BEDROCK_DATA_SOURCE_ID`, `BEDROCK_RESULTS=5`, `BEDROCK_TIMEOUT=15`, `ASSISTANT_MAX_TOOL_CALLS=2`.
 2. Worker de cola en marcha: `php artisan queue:work`, o `composer dev` si lo incluye.
 3. Carga inicial: `php artisan assistant:sync-documents`.
-4. Comprobar en la consola de AWS que la ingesta termina y que una prueba de `Retrieve` filtrada por `area` devuelve solo esa área.
 
 ## Cobertura de la spec
 
