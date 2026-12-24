@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SyncKnowledgeBase;
 use App\Models\Document;
 use App\Models\InsurancePolicy;
 use App\Models\Invoice;
@@ -43,7 +44,7 @@ class DocumentStorage
 
         try {
             // The row and its metadata go together: without the id there is no metadata to write.
-            return DB::transaction(function () use ($file, $area, $path) {
+            $document = DB::transaction(function () use ($file, $area, $path) {
                 $document = Document::create([
                     'area' => $area,
                     'path' => $path,
@@ -59,6 +60,11 @@ class DocumentStorage
 
             throw $exception;
         }
+
+        // Outside the try: a queueing failure must not delete the file of a saved document.
+        SyncKnowledgeBase::dispatch()->afterCommit();
+
+        return $document;
     }
 
     /**
@@ -125,6 +131,8 @@ class DocumentStorage
         Storage::disk('s3')->delete([$document->path, $this->metadataPath($document->path)]);
 
         $document->delete();
+
+        SyncKnowledgeBase::dispatch()->afterCommit();
     }
 
     /**

@@ -1,6 +1,6 @@
 # Plan 003 — RAG sobre documentos como herramienta del asistente
 
-Implementa `spec.md` (RF-01 a RF-17; RF-04 y RF-12 retirados). Respeta `docs/constitution.md` con las enmiendas de T01. Las tareas se ejecutan una a una cuando el usuario lo indique.
+Implementa `spec.md` (RF-01 a RF-17; RF-12 retirado). Respeta `docs/constitution.md` con las enmiendas de T01. Las tareas se ejecutan una a una cuando el usuario lo indique.
 
 ## Punto de partida
 
@@ -80,13 +80,13 @@ Criterios:
 | Parámetro `document` con los archivos citados | Las facturas se parecen mucho entre sí y la búsqueda semántica distingue mal un número: acotar evita responder con datos de otra | Confiar solo en la consulta reformulada: puede traer el dato de otra factura |
 | No guardar fragmentos en sesión | Menos código y ningún fragmento que pueda quedar fuera de los permisos | Guardar los de la última búsqueda: ahorra una búsqueda, pero obliga a revalidarlos en cada mensaje |
 | N = 2 búsquedas por mensaje | Evita bucles, acota el tiempo y deja margen para reformular o buscar por área | Sin límite: riesgo de bucle. 1: sin segunda oportunidad |
-| Job sencillo después del commit | Un fallo de indexación no afecta al guardado | Ingesta síncrona al guardar: lenta y frágil. Job único con retardo y reintentos: demasiado para un experimento |
+| Job sencillo después del commit | Un fallo de indexación no afecta al guardado | Ingesta síncrona al guardar: lenta y frágil. Job único con retardo y agrupación: demasiado para un experimento |
 
 ## Riesgos conocidos
 
 - **Modelo pequeño:** `qwen3.5:4b` puede no llamar a la herramienta cuando debe, llamarla en exceso o no citar. Lo mitigan el prompt explícito, el límite N y las fuentes por defecto (RF-14). Si no basta, se puede subir el modelo en `.env`.
 - **Inyección desde documentos:** un PDF puede contener instrucciones. Los fragmentos van delimitados y el prompt los declara datos; el aislamiento no depende del modelo.
-- **Ingestas simultáneas:** si se cambian documentos con una ingesta en curso, Bedrock puede rechazar la nueva. Queda en el log y el cambio no se indexa hasta la siguiente ingesta o hasta ejecutar `assistant:sync-documents`.
+- **Ingestas simultáneas:** Bedrock rechaza una ingesta si hay otra en curso. El job vuelve a la cola pasado un minuto, hasta 10 intentos; si se agotan, queda en el log y se resuelve con `assistant:sync-documents`.
 - **Seguimientos:** dependen de que el modelo elija bien `document`; si lo omite, busca en todas sus áreas y puede traer otra factura, algo visible en la fuente mostrada. Un documento deja de ofrecerse cuando su mensaje sale de `history_limit`. Si falla con documentos reales, se revisa el prompt o se sube el modelo.
 - **Retraso de indexación:** un documento nuevo no es consultable hasta que termina la ingesta. El asistente no lo sabe; se documenta.
 - **Coste y tiempo:** cada búsqueda es una llamada a Bedrock y otra al modelo. N y K son configurables.

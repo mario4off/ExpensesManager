@@ -3,35 +3,10 @@
 use App\Models\Document;
 use App\Models\InsurancePolicy;
 use App\Models\Invoice;
-use Aws\BedrockAgent\BedrockAgentClient;
 use Aws\CommandInterface;
 use Aws\Exception\AwsException;
-use Aws\MockHandler;
 use Aws\Result;
 use Illuminate\Support\Facades\Storage;
-
-/**
- * Bind a Bedrock client that answers from a queue and never reaches AWS.
- */
-function fakeBedrockAgent(callable|Result ...$responses): MockHandler
-{
-    config([
-        'services.bedrock.knowledge_base_id' => 'KB00000001',
-        'services.bedrock.data_source_id' => 'DS00000001',
-    ]);
-
-    $handler = new MockHandler($responses);
-
-    app()->instance(BedrockAgentClient::class, new BedrockAgentClient([
-        'version' => 'latest',
-        'region' => 'eu-west-1',
-        'credentials' => ['key' => 'fake', 'secret' => 'fake'],
-        'handler' => $handler,
-        'retries' => 0,
-    ]));
-
-    return $handler;
-}
 
 beforeEach(function () {
     Storage::fake('s3');

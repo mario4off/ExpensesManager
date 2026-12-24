@@ -1,5 +1,8 @@
 <?php
 
+use Aws\BedrockAgent\BedrockAgentClient;
+use Aws\MockHandler;
+use Aws\Result;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -61,4 +64,27 @@ function failS3On(string $operation): void
     $disk->shouldReceive($operation)->andThrow(new RuntimeException('S3 unavailable'));
 
     Storage::set('s3', $disk);
+}
+
+/**
+ * Bind a Bedrock client that answers from a queue and never reaches AWS.
+ */
+function fakeBedrockAgent(callable|Result ...$responses): MockHandler
+{
+    config([
+        'services.bedrock.knowledge_base_id' => 'KB00000001',
+        'services.bedrock.data_source_id' => 'DS00000001',
+    ]);
+
+    $handler = new MockHandler($responses);
+
+    app()->instance(BedrockAgentClient::class, new BedrockAgentClient([
+        'version' => 'latest',
+        'region' => 'eu-west-1',
+        'credentials' => ['key' => 'fake', 'secret' => 'fake'],
+        'handler' => $handler,
+        'retries' => 0,
+    ]));
+
+    return $handler;
 }

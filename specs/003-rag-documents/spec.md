@@ -12,7 +12,7 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 - **Seguimientos:** `document` acota la búsqueda a un documento ya citado en la conversación ("¿y el consumo de esa factura?"). La conversación recuerda qué documento se usó, no su contenido.
 - **Metadatos:** cada documento tiene junto a su archivo en S3 un `.metadata.json` con `area` y `document_id`. Es el único metadato de área en S3, porque la Knowledge Base no lee los metadatos del objeto. El área de referencia sigue siendo `documents.area`.
 - **Aislamiento:** doble barrera. Bedrock filtra por las áreas del usuario y, además, cada resultado se verifica contra MySQL.
-- **Sincronización:** un trabajo en cola sencillo tras cada cambio de documento, sin agrupar ni reintentar, más un comando artisan para la carga inicial y la resincronización manual.
+- **Sincronización:** un trabajo en cola sencillo tras cada cambio de documento, sin agrupar y que solo reintenta si hay otra ingesta en curso, más un comando artisan para la carga inicial y la resincronización manual.
 - **Contexto en sesión:** el historial guarda respuestas y referencias de fuentes, nunca fragmentos de documentos. Los fragmentos solo existen mientras se responde el mensaje; para un seguimiento, el modelo vuelve a buscar, acotando al documento si procede. Nada se persiste fuera de la sesión (regla 4).
 - **Fuentes:** nombre del archivo, factura o póliza asociada y un enlace "Abrir registro" a su edición en Filament.
 - **Tests:** solo el aislamiento entre áreas, escritos primero y verificados en rojo (regla 8). El resto se comprueba con los servicios simulados.
@@ -28,7 +28,7 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 ### Sincronización
 
 - **RF-03** Cuando se confirme el alta, la sustitución o el borrado de un documento, el sistema encolará una ingesta de la Knowledge Base después del commit.
-- **RF-04** Retirado: sin reintentos. Si ya hay una ingesta en curso, se trata como un fallo (RF-05) y se resuelve con el comando de sincronización.
+- **RF-04** Si ya hay una ingesta en curso, el sistema reintentará pasado un minuto, hasta 10 intentos; al agotarlos se trata como un fallo (RF-05).
 - **RF-05** Si una ingesta falla, el sistema conservará los registros ya guardados y registrará el fallo en el log sin contenido de los documentos.
 
 ### Herramienta
@@ -71,7 +71,7 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 - Extraer datos de los documentos a los campos del CRUD.
 - Reconocimiento de imágenes propio en Laravel (lo hace la Knowledge Base).
 - Retirar respuestas antiguas del historial cuando cambian los permisos.
-- Agrupar ingestas y reintentarlas automáticamente.
+- Agrupar ingestas y reintentar otros fallos.
 - Búsqueda híbrida, reranking, caché de búsquedas y memoria a largo plazo.
 
 ## Criterios de finalización

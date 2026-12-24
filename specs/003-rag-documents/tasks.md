@@ -18,7 +18,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 - [x] **T03 — Escribir los metadatos y el comando de carga.** `DocumentStorage` escribe `<archivo>.metadata.json` (`area`, `document_id`) al guardar y lo borra al borrar. Comando `assistant:sync-documents`: crea los que falten de documentos vinculados, borra los huérfanos y solicita una ingesta; repetible. Depende de: T02. RF: RF-01, RF-02
   **Hecho cuando:** con S3 y Bedrock simulados, guardar un documento crea su `.metadata.json` y borrarlo lo elimina; el comando crea los que faltan, borra los huérfanos, solicita una ingesta y se puede repetir.
-- [ ] **T04 — Sincronizar en segundo plano.** Job `SyncKnowledgeBase`: se encola después del commit al subir, sustituir o borrar un documento, lanza la ingesta y registra los fallos sin contenido documental. Sin agrupar ni reintentar. Depende de: T03. RF: RF-03, RF-05
+- [x] **T04 — Sincronizar en segundo plano.** Job `SyncKnowledgeBase`: se encola después del commit al subir, sustituir o borrar un documento, lanza la ingesta y registra los fallos sin contenido documental. Sin agrupar ni reintentar. Depende de: T03. RF: RF-03, RF-05
   **Hecho cuando:** con la cola y Bedrock simulados, subir, sustituir o borrar un documento encola una ingesta; si Bedrock falla, el registro se guarda igual y el log recoge el fallo.
 
 ## Fase 3 — Recuperación
