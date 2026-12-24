@@ -95,3 +95,40 @@ it('returns no sources when it did not search', function () {
 
     expect($sources)->toBe([]);
 });
+
+it('searches only in the document the router chooses among the previous sources', function () {
+    $document = linkedDocument('invoices');
+    fakeModel($calls, json_encode(['search' => true, 'query' => 'número de factura', 'document' => $document->original_name]), 'Es la F-1.');
+    $bedrock = fakeSearch(searchResult($document));
+    $history = [
+        ['role' => 'user', 'content' => '¿Cuánto es la factura?'],
+        ['role' => 'assistant', 'content' => '40 €.', 'sources' => [$document->id]],
+        ['role' => 'user', 'content' => '¿y su número?'],
+    ];
+
+    app(ConversationRunner::class)->answer(User::factory()->invoices()->create(), $history);
+
+    expect($bedrock->getLastCommand()['retrievalConfiguration']['managedSearchConfiguration']['filter'])->toBe([
+        'andAll' => [
+            ['in' => ['key' => 'area', 'value' => ['invoices']]],
+            ['equals' => ['key' => 'document_id', 'value' => $document->id]],
+        ],
+    ])
+        ->and($calls[0][0]['content'])->toContain("- {$document->original_name}")
+        ->and(json_encode($calls))->not->toContain('sources');
+});
+
+it('searches in every allowed area when the router chooses no document', function () {
+    $document = linkedDocument('invoices');
+    fakeModel($calls, '{"search": true, "query": "consumo", "document": ""}', 'Son 320 kWh.');
+    $bedrock = fakeSearch(searchResult($document));
+    $history = [
+        ['role' => 'assistant', 'content' => '40 €.', 'sources' => [$document->id]],
+        ['role' => 'user', 'content' => '¿Y el consumo del agua?'],
+    ];
+
+    app(ConversationRunner::class)->answer(User::factory()->invoices()->create(), $history);
+
+    expect($bedrock->getLastCommand()['retrievalConfiguration']['managedSearchConfiguration']['filter'])
+        ->toBe(['in' => ['key' => 'area', 'value' => ['invoices']]]);
+});

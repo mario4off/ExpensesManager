@@ -5,7 +5,6 @@ namespace App\Livewire;
 use App\Services\Assistant\ConversationRunner;
 use App\Services\Chat\ChatModelUnavailableException;
 use Aws\Exception\AwsException;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
@@ -33,7 +32,7 @@ abstract class Assistant extends Component
         $history = $this->latest($history);
 
         try {
-            $reply = $runner->answer(auth()->user(), $this->withoutSources($history), $sources);
+            $reply = $runner->answer(auth()->user(), $history, $sources);
         } catch (ChatModelUnavailableException|AwsException $exception) {
             report($exception);
 
@@ -77,17 +76,6 @@ abstract class Assistant extends Component
     public function messages(): array
     {
         return session(self::SESSION_KEY, []);
-    }
-
-    /**
-     * The sources are only for the application: the model gets the text alone.
-     *
-     * @param  array<int, array{role: string, content: string, sources?: list<int>}>  $messages
-     * @return array<int, array{role: string, content: string}>
-     */
-    private function withoutSources(array $messages): array
-    {
-        return array_map(fn (array $message) => Arr::only($message, ['role', 'content']), $messages);
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Services\Chat\ChatModel;
 use App\Services\Chat\ChatModelUnavailableException;
 use App\Services\Rag\DocumentRetriever;
 use App\Services\Rag\RetrievedFragment;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -25,10 +26,11 @@ class ConversationRunner
         private ChatModel $model,
         private SearchRouter $router,
         private DocumentRetriever $retriever,
+        private CitedDocuments $citedDocuments,
     ) {}
 
     /**
-     * @param  non-empty-list<array{role: string, content: string}>  $history  The conversation, ending with the new user message.
+     * @param  non-empty-list<array{role: string, content: string, sources?: list<int>}>  $history  The conversation, ending with the new user message.
      * @param  list<int>|null  $sources  Filled with the ids of the documents the answer is based on.
      *
      * @throws ChatModelUnavailableException
@@ -37,17 +39,22 @@ class ConversationRunner
     {
         $areas = $this->retriever->allowedAreas($user);
 
+        // The sources are only for the application: the model gets the text alone.
+        $messages = array_map(fn (array $message) => Arr::only($message, ['role', 'content']), $history);
+
         // Without areas there is nothing to search, so the router is not even asked.
         if ($areas === []) {
             $sources = [];
 
-            return $this->reply(config('assistant.system_prompt'), $history);
+            return $this->reply(config('assistant.system_prompt'), $messages);
         }
 
         $prompt = config('assistant.answer_prompt');
-        $decision = $this->router->decide($history);
+        $decision = $this->router->decide($messages, $this->citedDocuments->list($user, $history));
 
-        $fragments = $decision->search ? $this->retriever->retrieve($user, $decision->query) : [];
+        $fragments = $decision->search
+            ? $this->retriever->retrieve($user, $decision->query, documentId: $decision->documentId)
+            : [];
 
         $this->log($decision, $fragments);
 
@@ -61,7 +68,7 @@ class ConversationRunner
 
         $sources = array_values(array_unique(array_column($fragments, 'documentId')));
 
-        return $this->reply($prompt, $history);
+        return $this->reply($prompt, $messages);
     }
 
     /**
@@ -98,7 +105,7 @@ class ConversationRunner
             return;
         }
 
-        Log::debug('Assistant search.', ['search' => $decision->search, 'query' => $decision->query, 'results' => count($fragments)]);
+        Log::debug('Assistant search.', ['search' => $decision->search, 'query' => $decision->query, 'document_id' => $decision->documentId, 'results' => count($fragments)]);
 
         foreach ($fragments as $fragment) {
             Log::debug('Assistant fragment.', [

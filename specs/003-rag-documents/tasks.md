@@ -55,7 +55,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
   **Hecho cuando:** no aparecen los borrados ni los de un área no permitida, y dos archivos con el mismo nombre se distinguen por su factura o póliza.
 - [x] **T14 — Elegir el documento en el router.** `SearchRouter` recibe esa lista y puede indicar `document`. **Test primero.** Depende de: T13. RF: RF-06, RF-08
   **Hecho cuando:** el router devuelve el documento elegido y un nombre fuera de la lista se ignora.
-- [ ] **T15 — Buscar solo en ese documento.** `ConversationRunner` pasa el documento elegido a `DocumentRetriever`, que ya sabe filtrar por él. **Test primero.** Depende de: T14. RF: RF-08
+- [x] **T15 — Buscar solo en ese documento.** `ConversationRunner` pasa el documento elegido a `DocumentRetriever`, que ya sabe filtrar por él. **Test primero.** Depende de: T14. RF: RF-08
   **Hecho cuando:** con Bedrock simulado, el filtro lleva el `document_id` elegido además de las áreas, y sin documento lleva solo las áreas.
 
 ## Fase 5 — Interfaz
