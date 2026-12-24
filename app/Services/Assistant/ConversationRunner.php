@@ -7,6 +7,7 @@ use App\Services\Chat\ChatModel;
 use App\Services\Chat\ChatModelUnavailableException;
 use App\Services\Rag\DocumentRetriever;
 use App\Services\Rag\RetrievedFragment;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Answers one message: asks the router whether to search, searches at most once
@@ -35,10 +36,12 @@ class ConversationRunner
         $prompt = config('assistant.answer_prompt');
         $decision = $this->router->decide($history);
 
-        if ($decision->search) {
-            foreach ($this->retriever->retrieve($user, $decision->query) as $fragment) {
-                $prompt .= "\n\n".$this->delimit($fragment);
-            }
+        $fragments = $decision->search ? $this->retriever->retrieve($user, $decision->query) : [];
+
+        $this->log($decision, $fragments);
+
+        foreach ($fragments as $fragment) {
+            $prompt .= "\n\n".$this->delimit($fragment);
         }
 
         return $this->reply($prompt, $history);
@@ -50,6 +53,29 @@ class ConversationRunner
     private function reply(string $prompt, array $history): string
     {
         return $this->model->reply([['role' => 'system', 'content' => $prompt], ...$history])->content;
+    }
+
+    /**
+     * Local only, for debugging: it writes the text of the documents to the log.
+     *
+     * @param  list<RetrievedFragment>  $fragments
+     */
+    private function log(SearchDecision $decision, array $fragments): void
+    {
+        if (! app()->isLocal()) {
+            return;
+        }
+
+        Log::debug('Assistant search.', ['search' => $decision->search, 'query' => $decision->query, 'results' => count($fragments)]);
+
+        foreach ($fragments as $fragment) {
+            Log::debug('Assistant fragment.', [
+                'label' => $fragment->label,
+                'document_id' => $fragment->documentId,
+                'file' => $fragment->originalName,
+                'text' => $fragment->text,
+            ]);
+        }
     }
 
     /** The marks let the model tell the content of a document from the instructions. */

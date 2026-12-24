@@ -2,8 +2,9 @@
 
 namespace App\Livewire;
 
-use App\Services\Chat\ChatModel;
+use App\Services\Assistant\ConversationRunner;
 use App\Services\Chat\ChatModelUnavailableException;
+use Aws\Exception\AwsException;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
@@ -15,7 +16,7 @@ abstract class Assistant extends Component
 
     public ?string $error = null;
 
-    public function send(ChatModel $chat): void
+    public function send(ConversationRunner $runner): void
     {
         $this->error = null;
 
@@ -31,11 +32,8 @@ abstract class Assistant extends Component
         $history = $this->latest($history);
 
         try {
-            $reply = $chat->reply([
-                ['role' => 'system', 'content' => config('assistant.system_prompt')],
-                ...$history,
-            ])->content;
-        } catch (ChatModelUnavailableException $exception) {
+            $reply = $runner->answer(auth()->user(), $history);
+        } catch (ChatModelUnavailableException|AwsException $exception) {
             report($exception);
 
             // The failed exchange is not stored and the text stays in the field to retry.

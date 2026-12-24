@@ -36,7 +36,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
   **Hecho cuando:** con el modelo simulado, un saludo no pide búsqueda, una pregunta devuelve su consulta y una respuesta ilegible busca con el mensaje del usuario.
 - [x] **T08 — Responder con los fragmentos.** `ConversationRunner`: router, `DocumentRetriever` si hay que buscar, y respuesta con los fragmentos delimitados. Prompt: responder solo con ellos y no inventar. Sin citas y aún sin conectar al chat. **Test primero.** Depende de: T05, T07. RF: RF-06, RF-10, RF-13
   **Hecho cuando:** con el modelo y Bedrock simulados, si no hay que buscar no se llama a Bedrock, si hay que buscar el modelo recibe los fragmentos, y sin áreas permitidas no hay router ni búsqueda.
-- [ ] **T09 — Conectar el chat.** `Assistant` usa `ConversationRunner` y trata los fallos de Bedrock como los de Ollama. **Test primero.** Depende de: T08. RF: RF-11, RF-13, RF-16
+- [x] **T09 — Conectar el chat.** `Assistant` usa `ConversationRunner` y trata los fallos de Bedrock como los de Ollama. **Test primero.** Depende de: T08. RF: RF-11, RF-13, RF-16
   **Hecho cuando:** la sesión guarda la pregunta y la respuesta sin fragmentos, un fallo de Bedrock muestra el error en español sin guardar nada y, en el panel, el usuario comprueba que responde sobre un documento.
 
 ### Citas
