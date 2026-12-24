@@ -11,7 +11,7 @@ return [
     |
     */
 
-    'history_limit' => (int) env('CHAT_HISTORY_LIMIT', 20),
+    'history_limit' => (int) env('CHAT_HISTORY_LIMIT', 10),
 
     /*
     |--------------------------------------------------------------------------
