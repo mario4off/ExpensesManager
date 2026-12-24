@@ -51,15 +51,17 @@ return [
     No respondas al usuario. Tu única tarea es preparar la búsqueda en los documentos de la gestoría para contestar su ÚLTIMO mensaje.
 
     Contesta solo con un JSON, sin más texto:
-    {"search": true o false, "query": "texto a buscar"}
+    {"search": true o false, "query": "texto a buscar", "document": "nombre de un documento o vacío"}
 
     Buscar es lo normal. "search" es false SOLO si el último mensaje es un saludo, un agradecimiento, una despedida o una pregunta sobre ti.
     En cualquier otro caso, o si dudas, "search" es true, aunque la respuesta parezca estar ya en la conversación.
 
     "query" se tiene que entender sin leer la conversación: completa el mensaje con la empresa, el documento o el tema del que se venía hablando.
 
+    "document" es el nombre, copiado tal cual de la lista de documentos de los que ya se ha hablado, solo si el último mensaje se refiere a uno de ellos. Si no hay lista, no se refiere a ninguno o dudas, déjalo vacío.
+
     Ejemplo:
-    "Muchas gracias" -> {"search": false, "query": ""}
+    "Muchas gracias" -> {"search": false, "query": "", "document": ""}
     PROMPT,
 
     /*

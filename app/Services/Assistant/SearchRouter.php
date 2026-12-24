@@ -15,13 +15,14 @@ class SearchRouter
 
     /**
      * @param  non-empty-list<array{role: string, content: string}>  $history  The conversation, ending with the new user message.
+     * @param  array<string, int>  $documents  The documents the message may refer to: id by name.
      *
      * @throws ChatModelUnavailableException
      */
-    public function decide(array $history): SearchDecision
+    public function decide(array $history, array $documents = []): SearchDecision
     {
         $reply = $this->model->reply([
-            ['role' => 'system', 'content' => config('assistant.router_prompt')],
+            ['role' => 'system', 'content' => $this->prompt($documents)],
             ...$history,
         ]);
 
@@ -34,11 +35,28 @@ class SearchRouter
         $query = $decision['query'] ?? null;
 
         if (($decision['search'] ?? null) === true && is_string($query) && trim($query) !== '') {
-            return new SearchDecision(true, trim($query));
+            $name = $decision['document'] ?? null;
+
+            // Only an offered name counts, so the model cannot point anywhere else.
+            return new SearchDecision(true, trim($query), is_string($name) ? $documents[$name] ?? null : null);
         }
 
         // Unreadable decision: searching is safer than answering without documents.
         return new SearchDecision(true, $history[array_key_last($history)]['content']);
+    }
+
+    /**
+     * @param  array<string, int>  $documents
+     */
+    private function prompt(array $documents): string
+    {
+        $prompt = config('assistant.router_prompt');
+
+        if ($documents === []) {
+            return $prompt;
+        }
+
+        return $prompt."\n\nDocumentos de los que ya se ha hablado:\n- ".implode("\n- ", array_keys($documents));
     }
 
     /**

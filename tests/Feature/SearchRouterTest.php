@@ -64,3 +64,30 @@ it('searches with the user message when the decision is unreadable', function (s
     'search is not a boolean' => '{"search": "no", "query": "factura"}',
     'no query' => '{"search": true, "query": "  "}',
 ]);
+
+it('offers the documents to the model and returns the chosen one', function () {
+    fakeRouterReply('{"search": true, "query": "número de la factura de Aqualia", "document": "factura_aqualia.pdf"}', $sent);
+
+    $decision = app(SearchRouter::class)->decide(
+        [['role' => 'user', 'content' => '¿y su número?']],
+        ['factura_aqualia.pdf' => 12, 'recibo.pdf' => 15],
+    );
+
+    expect($decision->documentId)->toBe(12)
+        ->and($sent[0]['content'])->toStartWith(config('assistant.router_prompt'))
+        ->toContain("- factura_aqualia.pdf\n- recibo.pdf");
+});
+
+it('ignores a document that was not offered', function (string $document) {
+    fakeRouterReply('{"search": true, "query": "número", "document": '.$document.'}');
+
+    $decision = app(SearchRouter::class)->decide([['role' => 'user', 'content' => '¿y su número?']], ['recibo.pdf' => 15]);
+
+    expect($decision->documentId)->toBeNull()
+        ->and($decision->query)->toBe('número');
+})->with([
+    'unknown name' => '"otra.pdf"',
+    'empty' => '""',
+    'an id instead of a name' => '15',
+    'not a text' => '["recibo.pdf"]',
+]);
