@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\Chat\ChatModel;
 use App\Services\Chat\OllamaChatModel;
 use Aws\BedrockAgent\BedrockAgentClient;
+use Aws\BedrockAgentRuntime\BedrockAgentRuntimeClient;
 use Filament\Forms\Components\DatePicker;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Support\ServiceProvider;
@@ -19,16 +20,18 @@ class AppServiceProvider extends ServiceProvider
         // Ollama is the provisional chat provider; swap this binding to change it.
         $this->app->bind(ChatModel::class, OllamaChatModel::class);
 
-        $this->app->bind(BedrockAgentClient::class, function () {
-            $config = config('services.bedrock');
+        foreach ([BedrockAgentClient::class, BedrockAgentRuntimeClient::class] as $client) {
+            $this->app->bind($client, function () use ($client) {
+                $config = config('services.bedrock');
 
-            return new BedrockAgentClient([
-                'version' => 'latest',
-                'region' => $config['region'],
-                'credentials' => ['key' => (string) $config['key'], 'secret' => (string) $config['secret']],
-                'http' => ['timeout' => $config['timeout']],
-            ]);
-        });
+                return new $client([
+                    'version' => 'latest',
+                    'region' => $config['region'],
+                    'credentials' => ['key' => (string) $config['key'], 'secret' => (string) $config['secret']],
+                    'http' => ['timeout' => $config['timeout']],
+                ]);
+            });
+        }
     }
 
     /**

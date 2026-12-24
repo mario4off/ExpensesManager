@@ -23,7 +23,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 ## Fase 3 — Recuperación
 
-- [ ] **T05 — Recuperar con aislamiento por área.** `DocumentRetriever`: `Retrieve` con filtro `area ∈ permitidas ∩ pedida`, más `document_id` si se acota a un documento, y K resultados; verificación de cada resultado en MySQL (ruta, id, área, factura o póliza); fragmentos etiquetados. **Test primero:** el filtro solo lleva las áreas del usuario, también al acotar a un documento; un documento de un área no permitida no se consulta; y se descartan los resultados ajenos, manipulados o huérfanos. Depende de: T02. RF: RF-08, RF-09
+- [x] **T05 — Recuperar con aislamiento por área.** `DocumentRetriever`: `Retrieve` con filtro `area ∈ permitidas ∩ pedida`, más `document_id` si se acota a un documento, y K resultados; verificación de cada resultado en MySQL (ruta, id, área, factura o póliza); fragmentos etiquetados. **Test primero:** el filtro solo lleva las áreas del usuario, también al acotar a un documento; un documento de un área no permitida no se consulta; y se descartan los resultados ajenos, manipulados o huérfanos. Depende de: T02. RF: RF-08, RF-09
   **Hecho cuando:** los tests de aislamiento fallan antes de implementar y pasan después; con Bedrock simulado, un usuario de Facturas no recupera fragmentos de pólizas.
 
 ## Fase 4 — Asistente
