@@ -22,18 +22,7 @@ class CitedDocuments
      */
     public function list(User $user, array $history): array
     {
-        $ids = array_unique(array_merge([], ...array_column($history, 'sources')));
-        $documents = Document::findMany($ids)->keyBy('id');
-        $visible = [];
-
-        foreach ($ids as $id) {
-            $document = $documents->get($id);
-            $record = $document ? $this->record($document) : null;
-
-            if ($record && $user->can('view', $record)) {
-                $visible[] = [$document, $record];
-            }
-        }
+        $visible = $this->visible($user, array_merge([], ...array_column($history, 'sources')));
 
         $names = array_count_values(array_map(fn (array $entry) => $entry[0]->original_name, $visible));
         $list = [];
@@ -51,6 +40,30 @@ class CitedDocuments
         }
 
         return $list;
+    }
+
+    /**
+     * The documents the user can see right now, each with its invoice or policy.
+     *
+     * @param  list<int>  $ids
+     * @return list<array{Document, Invoice|InsurancePolicy}>
+     */
+    public function visible(User $user, array $ids): array
+    {
+        $ids = array_unique($ids);
+        $documents = Document::findMany($ids)->keyBy('id');
+        $visible = [];
+
+        foreach ($ids as $id) {
+            $document = $documents->get($id);
+            $record = $document ? $this->record($document) : null;
+
+            if ($record && $user->can('view', $record)) {
+                $visible[] = [$document, $record];
+            }
+        }
+
+        return $visible;
     }
 
     private function record(Document $document): Invoice|InsurancePolicy|null

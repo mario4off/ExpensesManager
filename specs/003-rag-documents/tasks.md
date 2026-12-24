@@ -60,7 +60,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 ## Fase 5 — Interfaz
 
-- [ ] **T16 — Mostrar las fuentes en el panel.** Bajo cada respuesta, nombre del archivo y factura o póliza, solo de los documentos que el usuario puede ver. **Test primero.** Depende de: T12. RF: RF-14, RF-15
+- [x] **T16 — Mostrar las fuentes en el panel.** Bajo cada respuesta, nombre del archivo y factura o póliza, solo de los documentos que el usuario puede ver. **Test primero.** Depende de: T12. RF: RF-14, RF-15
   **Hecho cuando:** se ven las fuentes de la respuesta, un saludo no muestra ninguna y no aparece un documento sin permiso.
 - [ ] **T17 — Añadir "Abrir registro".** Enlace a la edición de la factura o póliza, solo si el usuario puede ver el registro. **Test primero.** Depende de: T16. RF: RF-15
   **Hecho cuando:** sin permiso no aparece el enlace y, en el panel, lleva al registro correcto.

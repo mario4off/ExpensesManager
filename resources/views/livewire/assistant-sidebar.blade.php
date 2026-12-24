@@ -31,6 +31,18 @@
                 @else
                     <div class="fi-prose" style="align-self: flex-start; max-width: 85%; padding: 0.5rem 0.75rem; border-radius: 0.75rem; background: color-mix(in oklab, currentColor 8%, transparent);">
                         {!! \Illuminate\Support\Str::markdown($item['content'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
+
+                        @if ($item['records'] !== [])
+                            {{-- fi-not-prose: fi-prose would add a top margin to each name, pushing it below its icon. --}}
+                            <div class="fi-not-prose" style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--gray-300); font-size: 0.8rem; opacity: 0.7;">
+                                @foreach ($item['records'] as $record)
+                                    <div style="display: flex; align-items: center; gap: 0.375rem;">
+                                        <x-filament::icon icon="heroicon-o-document-text" style="width: 1rem; height: 1rem; flex-shrink: 0;" />
+                                        <span>{{ $record }}</span>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
                     </div>
                 @endif
             @empty
