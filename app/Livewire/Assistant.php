@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Services\Chat\ChatModel;
 use App\Services\Chat\ChatModelUnavailableException;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
 abstract class Assistant extends Component
@@ -41,6 +42,11 @@ abstract class Assistant extends Component
             $this->error = 'El asistente no está disponible ahora mismo. Inténtalo de nuevo en unos minutos.';
 
             return;
+        }
+
+        // Local only, for debugging.
+        if (app()->isLocal()) {
+            Log::debug('Assistant answer.', ['user_id' => auth()->id(), 'question' => trim($this->message), 'answer' => $reply]);
         }
 
         session()->put(self::SESSION_KEY, $this->latest([...$history, ['role' => 'assistant', 'content' => $reply]]));

@@ -1,53 +1,16 @@
 <?php
 
 use App\Models\Document;
-use App\Models\InsurancePolicy;
 use App\Models\Invoice;
 use App\Models\User;
 use App\Services\Rag\DocumentRetriever;
-use Aws\BedrockAgentRuntime\BedrockAgentRuntimeClient;
 use Aws\MockHandler;
-use Aws\Result;
 use Database\Seeders\RoleSeeder;
 
 beforeEach(function () {
     $this->seed(RoleSeeder::class);
     config(['services.bedrock.knowledge_base_id' => 'KB00000001', 'services.bedrock.results' => 5]);
 });
-
-/** Bind a search client that answers with the given results and never reaches AWS. */
-function fakeSearch(array ...$results): MockHandler
-{
-    $handler = new MockHandler([new Result(['retrievalResults' => $results])]);
-
-    app()->instance(BedrockAgentRuntimeClient::class, new BedrockAgentRuntimeClient([
-        'version' => 'latest',
-        'region' => 'eu-west-1',
-        'credentials' => ['key' => 'fake', 'secret' => 'fake'],
-        'handler' => $handler,
-    ]));
-
-    return $handler;
-}
-
-function linkedDocument(string $area): Document
-{
-    $document = Document::factory()->create(['area' => $area, 'path' => 'docs/'.$area.'/'.fake()->uuid().'.pdf']);
-
-    ($area === 'invoices' ? Invoice::class : InsurancePolicy::class)::factory()->create(['document_id' => $document->id]);
-
-    return $document;
-}
-
-/** A search result as Bedrock returns it; numbers in the metadata come back as floats. */
-function result(Document $document, array $metadata = [], ?string $path = null, string $text = 'Consumo: 320 kWh'): array
-{
-    return [
-        'content' => ['text' => $text],
-        'location' => ['type' => 'S3', 's3Location' => ['uri' => 's3://bucket/'.($path ?? $document->path)]],
-        'metadata' => [...['area' => $document->area, 'document_id' => (float) $document->id], ...$metadata],
-    ];
-}
 
 function search(User $user, ?string $area = null, ?int $documentId = null): array
 {
@@ -80,7 +43,7 @@ it('narrows the areas to the requested one for a user with several', function ()
 
 it('adds the document to the area filter without replacing it', function () {
     $document = linkedDocument('invoices');
-    $bedrock = fakeSearch(result($document));
+    $bedrock = fakeSearch(searchResult($document));
 
     search(User::factory()->invoices()->create(), documentId: $document->id);
 
@@ -92,10 +55,10 @@ it('adds the document to the area filter without replacing it', function () {
 
 it('does not search for an area or a document the user cannot see', function (Closure $request) {
     $policyDocument = linkedDocument('insurance_policies');
-    $bedrock = fakeSearch(result($policyDocument));
+    $bedrock = fakeSearch(searchResult($policyDocument));
 
     expect($request(User::factory()->invoices()->create(), $policyDocument))->toBe([])
-        ->and($bedrock)->toHaveCount(1);
+        ->and($bedrock)->toHaveCount(3);
 })->with([
     'another area' => [fn (User $user) => search($user, 'insurance_policies')],
     'a document of another area' => [fn (User $user, Document $document) => search($user, documentId: $document->id)],
@@ -105,7 +68,7 @@ it('does not search for an area or a document the user cannot see', function (Cl
 
 it('returns labelled fragments of the documents the user can see', function () {
     $document = linkedDocument('invoices');
-    fakeSearch(result($document), result($document, text: str_repeat('a', 2000)));
+    fakeSearch(searchResult($document), searchResult($document, text: str_repeat('a', 2000)));
 
     $fragments = search(User::factory()->invoices()->create());
 
@@ -121,7 +84,7 @@ it('returns labelled fragments of the documents the user can see', function () {
 
 it('discards foreign, tampered and orphan results', function (Closure $bad) {
     $good = linkedDocument('invoices');
-    fakeSearch($bad($good), result($good));
+    fakeSearch($bad($good), searchResult($good));
 
     $fragments = search(User::factory()->invoices()->create());
 
@@ -129,11 +92,11 @@ it('discards foreign, tampered and orphan results', function (Closure $bad) {
         ->and($fragments[0]->label)->toBe('D1')
         ->and($fragments[0]->documentId)->toBe($good->id);
 })->with([
-    'another area' => [fn () => result(linkedDocument('insurance_policies'))],
-    'another area disguised as allowed' => [fn () => result(linkedDocument('insurance_policies'), ['area' => 'invoices'])],
-    'an area that does not match the database' => [fn (Document $good) => result($good, ['area' => 'insurance_policies'])],
-    'a path that does not match the id' => [fn (Document $good) => result($good, path: 'docs/invoices/other.pdf')],
-    'no metadata' => [fn (Document $good) => ['metadata' => []] + result($good)],
-    'a deleted document' => [fn (Document $good) => result($good, ['document_id' => 999999.0])],
-    'a document without a record' => [fn () => result(Document::factory()->create(['area' => 'invoices']))],
+    'another area' => [fn () => searchResult(linkedDocument('insurance_policies'))],
+    'another area disguised as allowed' => [fn () => searchResult(linkedDocument('insurance_policies'), ['area' => 'invoices'])],
+    'an area that does not match the database' => [fn (Document $good) => searchResult($good, ['area' => 'insurance_policies'])],
+    'a path that does not match the id' => [fn (Document $good) => searchResult($good, path: 'docs/invoices/other.pdf')],
+    'no metadata' => [fn (Document $good) => ['metadata' => []] + searchResult($good)],
+    'a deleted document' => [fn (Document $good) => searchResult($good, ['document_id' => 999999.0])],
+    'a document without a record' => [fn () => searchResult(Document::factory()->create(['area' => 'invoices']))],
 ]);

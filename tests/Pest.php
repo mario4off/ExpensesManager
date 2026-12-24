@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Document;
+use App\Models\InsurancePolicy;
+use App\Models\Invoice;
 use Aws\BedrockAgent\BedrockAgentClient;
+use Aws\BedrockAgentRuntime\BedrockAgentRuntimeClient;
 use Aws\MockHandler;
 use Aws\Result;
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -87,4 +91,41 @@ function fakeBedrockAgent(callable|Result ...$responses): MockHandler
     ]));
 
     return $handler;
+}
+
+/** Bind a search client that answers with the given results and never reaches AWS. */
+function fakeSearch(array ...$results): MockHandler
+{
+    $handler = new MockHandler(array_map(
+        fn () => new Result(['retrievalResults' => $results]),
+        range(1, 3),
+    ));
+
+    app()->instance(BedrockAgentRuntimeClient::class, new BedrockAgentRuntimeClient([
+        'version' => 'latest',
+        'region' => 'eu-west-1',
+        'credentials' => ['key' => 'fake', 'secret' => 'fake'],
+        'handler' => $handler,
+    ]));
+
+    return $handler;
+}
+
+function linkedDocument(string $area): Document
+{
+    $document = Document::factory()->create(['area' => $area, 'path' => 'docs/'.$area.'/'.fake()->uuid().'.pdf']);
+
+    ($area === 'invoices' ? Invoice::class : InsurancePolicy::class)::factory()->create(['document_id' => $document->id]);
+
+    return $document;
+}
+
+/** A search result as Bedrock returns it; numbers in the metadata come back as floats. */
+function searchResult(Document $document, array $metadata = [], ?string $path = null, string $text = 'Consumo: 320 kWh'): array
+{
+    return [
+        'content' => ['text' => $text],
+        'location' => ['type' => 'S3', 's3Location' => ['uri' => 's3://bucket/'.($path ?? $document->path)]],
+        'metadata' => [...['area' => $document->area, 'document_id' => (float) $document->id], ...$metadata],
+    ];
 }

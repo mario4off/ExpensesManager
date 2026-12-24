@@ -1,8 +1,8 @@
-# Tareas 003 — RAG sobre documentos como herramienta del asistente
+# Tareas 003 — RAG sobre documentos con router de búsqueda
 
 Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Cada tarea indica los RF de `spec.md` que cubre. Se ejecutan una a una cuando el usuario lo indique.
 
-**Regla común:** solo las tareas de aislamiento entre áreas (T05 y T08) empiezan escribiendo su test Pest y comprobando que falla; el resto se cierra con su "Hecho cuando", manual o de comando. En todas, `./vendor/bin/pest` sigue en verde y `./vendor/bin/pint` no cambia nada. Los tests mockean Bedrock, S3 y el modelo (regla 9).
+**Regla común:** las tareas marcadas con **Test primero** empiezan escribiendo su test Pest y comprobando que falla; el resto se cierra con su "Hecho cuando", manual o de comando. En todas, `./vendor/bin/pest` sigue en verde y `./vendor/bin/pint` no cambia nada. Los tests mockean Bedrock, S3 y el modelo (regla 9).
 
 ## Fase 0 — Enmiendas
 
@@ -18,7 +18,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 - [x] **T03 — Escribir los metadatos y el comando de carga.** `DocumentStorage` escribe `<archivo>.metadata.json` (`area`, `document_id`) al guardar y lo borra al borrar. Comando `assistant:sync-documents`: crea los que falten de documentos vinculados, borra los huérfanos y solicita una ingesta; repetible. Depende de: T02. RF: RF-01, RF-02
   **Hecho cuando:** con S3 y Bedrock simulados, guardar un documento crea su `.metadata.json` y borrarlo lo elimina; el comando crea los que faltan, borra los huérfanos, solicita una ingesta y se puede repetir.
-- [x] **T04 — Sincronizar en segundo plano.** Job `SyncKnowledgeBase`: se encola después del commit al subir, sustituir o borrar un documento, lanza la ingesta y registra los fallos sin contenido documental. Sin agrupar ni reintentar. Depende de: T03. RF: RF-03, RF-05
+- [x] **T04 — Sincronizar en segundo plano.** Job `SyncKnowledgeBase`: se encola después del commit al subir, sustituir o borrar un documento, lanza la ingesta y registra los fallos sin contenido documental. Sin agrupar; solo reintenta si ya hay otra ingesta en curso. Depende de: T03. RF: RF-03, RF-04, RF-05
   **Hecho cuando:** con la cola y Bedrock simulados, subir, sustituir o borrar un documento encola una ingesta; si Bedrock falla, el registro se guarda igual y el log recoge el fallo.
 
 ## Fase 3 — Recuperación
@@ -30,17 +30,43 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 - [x] **T06 — Añadir herramientas al contrato del modelo.** `ChatModel::reply(array $messages, array $tools = []): ChatReply` con `content` y `toolCalls`; `OllamaChatModel` envía `tools`, lee `message.tool_calls` y mantiene la limpieza de `<think>`. Depende de: —. RF: RF-06
   **Hecho cuando:** con la respuesta de Ollama simulada, una llamada a herramienta devuelve un `toolCall` con argumentos y un texto normal llega sin herramientas.
-- [ ] **T07 — Orquestar la conversación con contexto.** `ConversationRunner`: prompt de sistema nuevo (con las reglas de búsqueda autónoma y de uso de `document`), historial, lista de documentos citados para `document` (existentes y permitidos), bucle de herramientas con máximo N, respuesta con citas, fuentes resueltas; `Assistant` guarda el historial (citas como nombres, con referencias) sin fragmentos; errores en español sin guardar nada. Depende de: T05, T06. RF: RF-06, RF-07, RF-10, RF-11, RF-13, RF-16
-  **Hecho cuando:** con el modelo y Bedrock simulados, un mensaje sin `toolCall` no busca, uno con búsqueda cita sus fuentes, uno con `document` busca solo en ese documento, y nunca hay más de N búsquedas por mensaje.
+### Buscar y responder
+
+- [ ] **T07 — Decidir si hay que buscar.** `SearchRouter` y su prompt: una llamada al modelo que devuelve si se busca y con qué consulta. Aún no se conecta al chat. **Test primero.** Depende de: T06. RF: RF-06, RF-07
+  **Hecho cuando:** con el modelo simulado, un saludo no pide búsqueda, una pregunta devuelve su consulta y una respuesta ilegible busca con el mensaje del usuario.
+- [ ] **T08 — Responder con los fragmentos.** `ConversationRunner`: router, `DocumentRetriever` si hay que buscar, y respuesta con los fragmentos delimitados. Prompt: responder solo con ellos y no inventar. Sin citas y aún sin conectar al chat. **Test primero.** Depende de: T05, T07. RF: RF-06, RF-10, RF-13
+  **Hecho cuando:** con el modelo y Bedrock simulados, si no hay que buscar no se llama a Bedrock, si hay que buscar el modelo recibe los fragmentos, y sin áreas permitidas no hay router ni búsqueda.
+- [ ] **T09 — Conectar el chat.** `Assistant` usa `ConversationRunner` y trata los fallos de Bedrock como los de Ollama. **Test primero.** Depende de: T08. RF: RF-11, RF-13, RF-16
+  **Hecho cuando:** la sesión guarda la pregunta y la respuesta sin fragmentos, un fallo de Bedrock muestra el error en español sin guardar nada y, en el panel, el usuario comprueba que responde sobre un documento.
+
+### Citas
+
+- [ ] **T10 — Citar los documentos.** El prompt pide citar con `[Dn]`; `ConversationRunner` cambia cada etiqueta por el nombre del archivo, descarta las que no existan y devuelve los `document_id` de las fuentes. **Test primero.** Depende de: T09. RF: RF-10, RF-11, RF-14
+  **Hecho cuando:** una cita válida muestra el nombre del archivo, una inventada desaparece y, si buscó sin citar, las fuentes son los documentos recuperados.
+- [ ] **T11 — Guardar las fuentes en la sesión.** `Assistant` guarda los `document_id` junto a la respuesta; el modelo no los recibe. **Test primero.** Depende de: T10. RF: RF-11
+  **Hecho cuando:** la respuesta guardada lleva sus fuentes solo si las hay, y el texto enviado al modelo no las incluye.
+
+### Repreguntas sobre un documento
+
+- [ ] **T12 — Listar los documentos ya citados.** `CitedDocuments`: a partir de las fuentes del historial, los documentos que existen y el usuario puede ver. **Test primero.** Depende de: T11. RF: RF-06
+  **Hecho cuando:** no aparecen los borrados ni los de un área no permitida, y dos archivos con el mismo nombre se distinguen por su factura o póliza.
+- [ ] **T13 — Elegir el documento en el router.** `SearchRouter` recibe esa lista y puede indicar `document`. **Test primero.** Depende de: T12. RF: RF-06, RF-08
+  **Hecho cuando:** el router devuelve el documento elegido y un nombre fuera de la lista se ignora.
+- [ ] **T14 — Buscar solo en ese documento.** `ConversationRunner` pasa el documento elegido a `DocumentRetriever`, que ya sabe filtrar por él. **Test primero.** Depende de: T13. RF: RF-08
+  **Hecho cuando:** con Bedrock simulado, el filtro lleva el `document_id` elegido además de las áreas, y sin documento lleva solo las áreas.
 
 ## Fase 5 — Interfaz
 
-- [ ] **T08 — Mostrar las fuentes en la barra lateral.** Bajo cada respuesta, las fuentes citadas (o las recuperadas si no cita ninguna), con nombre de archivo, factura o póliza y "Abrir registro" solo si el usuario puede ver el registro. **Test primero:** sin permiso sobre el registro no aparece el enlace. Depende de: T07. RF: RF-14, RF-15
-  **Hecho cuando:** el test pasa y, en el panel, "Abrir registro" lleva a la edición de la factura o póliza correcta.
+- [ ] **T15 — Mostrar las fuentes en el panel.** Bajo cada respuesta, nombre del archivo y factura o póliza, solo de los documentos que el usuario puede ver. **Test primero.** Depende de: T11. RF: RF-14, RF-15
+  **Hecho cuando:** se ven las fuentes de la respuesta, un saludo no muestra ninguna y no aparece un documento sin permiso.
+- [ ] **T16 — Añadir "Abrir registro".** Enlace a la edición de la factura o póliza, solo si el usuario puede ver el registro. **Test primero.** Depende de: T15. RF: RF-15
+  **Hecho cuando:** sin permiso no aparece el enlace y, en el panel, lleva al registro correcto.
 
 ## Cierre
 
-- [ ] **T09 — Verificación final.** Depende de: T04, T08. RF: RF-01 a RF-17
+- [ ] **T17 — Quitar `max_tool_calls`.** Se borra de `config/assistant.php` y de `.env.example`: el router hace una sola búsqueda. Depende de: T09. RF: RF-07
+  **Hecho cuando:** no queda ninguna referencia en el código ni en la configuración.
+- [ ] **T18 — Verificación final.** Depende de: T04, T14, T16, T17. RF: RF-01 a RF-17
   **Hecho cuando:** RF-01 a RF-17 están comprobados con los servicios simulados, `./vendor/bin/pest` está en verde y `./vendor/bin/pint` no cambia nada.
 
 ## Cobertura de RF
@@ -48,11 +74,15 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 | RF | Tareas |
 |----|--------|
 | RF-01, RF-02 | T03 |
-| RF-03, RF-05 | T04 |
-| RF-06 | T06, T07 |
-| RF-07 | T07 |
-| RF-08, RF-09 | T05 |
-| RF-10, RF-11, RF-13 | T07 |
-| RF-14, RF-15 | T08 |
-| RF-16 | T07 |
+| RF-03, RF-04, RF-05 | T04 |
+| RF-06 | T07, T08, T12, T13 |
+| RF-07 | T07, T17 |
+| RF-08 | T05, T13, T14 |
+| RF-09 | T05 |
+| RF-10 | T08, T10 |
+| RF-11 | T09, T10, T11 |
+| RF-13 | T08, T09 |
+| RF-14 | T10, T15 |
+| RF-15 | T15, T16 |
+| RF-16 | T09 |
 | RF-17 | T02 |
