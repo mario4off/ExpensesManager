@@ -2,6 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Filament\Resources\InsurancePolicies\InsurancePolicyResource;
+use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Models\Invoice;
 use App\Services\Assistant\CitedDocuments;
 use Illuminate\Contracts\View\View;
@@ -17,7 +19,7 @@ class AssistantSidebar extends Assistant
         $messages = [];
 
         foreach ($this->messages() as $message) {
-            $message['records'] = $this->recordNames($message['sources'] ?? []);
+            $message['records'] = $this->sourceRecords($message['sources'] ?? []);
             $messages[] = $message;
         }
 
@@ -29,19 +31,19 @@ class AssistantSidebar extends Assistant
      * on every render: a permission or a record may be gone since then.
      *
      * @param  list<int>  $documentIds
-     * @return list<string>
+     * @return list<array{name: string, url: string}> Each record with the address of its edit page.
      */
-    private function recordNames(array $documentIds): array
+    private function sourceRecords(array $documentIds): array
     {
         $visible = app(CitedDocuments::class)->visible(auth()->user(), $documentIds);
-        $names = [];
+        $records = [];
 
         foreach ($visible as [$document, $record]) {
-            $names[] = $record instanceof Invoice
-                ? "Factura {$record->number}"
-                : "Póliza {$record->policy_number}";
+            $records[] = $record instanceof Invoice
+                ? ['name' => "Factura {$record->number}", 'url' => InvoiceResource::getUrl('edit', ['record' => $record])]
+                : ['name' => "Póliza {$record->policy_number}", 'url' => InsurancePolicyResource::getUrl('edit', ['record' => $record])];
         }
 
-        return $names;
+        return $records;
     }
 }

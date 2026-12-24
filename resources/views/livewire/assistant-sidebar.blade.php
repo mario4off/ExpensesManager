@@ -10,6 +10,11 @@
     aria-label="Asistente"
     style="position: fixed; top: 0; bottom: 0; right: 0; z-index: 40; width: min(420px, 100vw); background: #fff; border-left: 1px solid var(--gray-200); box-shadow: -8px 0 24px rgb(0 0 0 / 0.08);"
 >
+    <style>
+        .assistant-source { display: flex; align-items: center; gap: 0.375rem; width: fit-content; padding: 0.125rem 0.375rem; border-radius: 0.375rem; font-weight: 500; color: var(--primary-600); }
+        .assistant-source:hover { background: color-mix(in oklab, var(--primary-500) 12%, transparent); }
+    </style>
+
     {{-- Inner wrapper keeps the flex layout apart from x-show/x-transition, which rewrite the outer display. --}}
     <div style="height: 100%; display: flex; flex-direction: column;">
     <div style="flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-bottom: 1px solid var(--gray-200);">
@@ -34,12 +39,12 @@
 
                         @if ($item['records'] !== [])
                             {{-- fi-not-prose: fi-prose would add a top margin to each name, pushing it below its icon. --}}
-                            <div class="fi-not-prose" style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--gray-300); font-size: 0.8rem; opacity: 0.7;">
+                            <div class="fi-not-prose" style="margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--gray-300); font-size: 0.8rem;">
                                 @foreach ($item['records'] as $record)
-                                    <div style="display: flex; align-items: center; gap: 0.375rem;">
+                                    <a href="{{ $record['url'] }}" class="assistant-source">
                                         <x-filament::icon icon="heroicon-o-document-text" style="width: 1rem; height: 1rem; flex-shrink: 0;" />
-                                        <span>{{ $record }}</span>
-                                    </div>
+                                        <span>{{ $record['name'] }}</span>
+                                    </a>
                                 @endforeach
                             </div>
                         @endif

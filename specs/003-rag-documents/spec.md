@@ -14,7 +14,7 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 - **Aislamiento:** doble barrera. Bedrock filtra por las áreas del usuario y, además, cada resultado se verifica contra MySQL.
 - **Sincronización:** un trabajo en cola sencillo tras cada cambio de documento, sin agrupar y que solo reintenta si hay otra ingesta en curso, más un comando artisan para la carga inicial y la resincronización manual.
 - **Contexto en sesión:** el historial guarda respuestas y referencias de fuentes, nunca fragmentos de documentos. Los fragmentos solo existen mientras se responde el mensaje. Nada se persiste fuera de la sesión (regla 4).
-- **Fuentes:** factura o póliza vinculada y un enlace "Abrir registro" a su edición en Filament.
+- **Fuentes:** factura o póliza vinculada, cuyo nombre enlaza a su edición en Filament.
 - **Tests:** solo el aislamiento entre áreas, escritos primero y verificados en rojo (regla 8). El resto se comprueba con los servicios simulados.
 - **Sin cambios estructurales:** ni dependencias nuevas (el SDK de AWS ya está instalado) ni cambios de esquema.
 
@@ -55,7 +55,7 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 ### Fuentes
 
 - **RF-14** Cuando el sistema haya buscado, mostrará bajo la respuesta como fuentes los documentos recuperados en ese mensaje, sin repetir. El modelo no cita.
-- **RF-15** Cada fuente mostrará la factura o póliza vinculada al documento y un enlace "Abrir registro" a su edición en Filament. El enlace solo se mostrará si el usuario puede ver ese registro.
+- **RF-15** Cada fuente mostrará la factura o póliza vinculada al documento, con su nombre como enlace a su edición en Filament. El enlace solo se mostrará si el usuario puede ver ese registro.
 
 ### Errores y configuración
 
