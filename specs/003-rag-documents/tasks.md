@@ -67,7 +67,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 ## Cierre
 
-- [ ] **T18 — Quitar `max_tool_calls`.** Se borra de `config/assistant.php` y de `.env.example`: el router hace una sola búsqueda. Depende de: T09. RF: RF-07
+- [x] **T18 — Quitar `max_tool_calls`.** Se borra de `config/assistant.php` y de `.env.example`: el router hace una sola búsqueda. Depende de: T09. RF: RF-07
   **Hecho cuando:** no queda ninguna referencia en el código ni en la configuración.
 - [ ] **T19 — Verificación final.** Depende de: T04, T10, T15, T17, T18. RF: RF-01 a RF-18
   **Hecho cuando:** RF-01 a RF-18 están comprobados con los servicios simulados, `./vendor/bin/pest` está en verde y `./vendor/bin/pint` no cambia nada.
