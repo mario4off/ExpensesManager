@@ -28,7 +28,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 ## Fase 4 — Asistente
 
-- [ ] **T06 — Añadir herramientas al contrato del modelo.** `ChatModel::reply(array $messages, array $tools = []): ChatReply` con `content` y `toolCalls`; `OllamaChatModel` envía `tools`, lee `message.tool_calls` y mantiene la limpieza de `<think>`. Depende de: —. RF: RF-06
+- [x] **T06 — Añadir herramientas al contrato del modelo.** `ChatModel::reply(array $messages, array $tools = []): ChatReply` con `content` y `toolCalls`; `OllamaChatModel` envía `tools`, lee `message.tool_calls` y mantiene la limpieza de `<think>`. Depende de: —. RF: RF-06
   **Hecho cuando:** con la respuesta de Ollama simulada, una llamada a herramienta devuelve un `toolCall` con argumentos y un texto normal llega sin herramientas.
 - [ ] **T07 — Orquestar la conversación con contexto.** `ConversationRunner`: prompt de sistema nuevo (con las reglas de búsqueda autónoma y de uso de `document`), historial, lista de documentos citados para `document` (existentes y permitidos), bucle de herramientas con máximo N, respuesta con citas, fuentes resueltas; `Assistant` guarda el historial (citas como nombres, con referencias) sin fragmentos; errores en español sin guardar nada. Depende de: T05, T06. RF: RF-06, RF-07, RF-10, RF-11, RF-13, RF-16
   **Hecho cuando:** con el modelo y Bedrock simulados, un mensaje sin `toolCall` no busca, uno con búsqueda cita sus fuentes, uno con `document` busca solo en ese documento, y nunca hay más de N búsquedas por mensaje.

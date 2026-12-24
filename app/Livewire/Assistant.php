@@ -33,7 +33,7 @@ abstract class Assistant extends Component
             $reply = $chat->reply([
                 ['role' => 'system', 'content' => config('assistant.system_prompt')],
                 ...$history,
-            ]);
+            ])->content;
         } catch (ChatModelUnavailableException $exception) {
             report($exception);
 
