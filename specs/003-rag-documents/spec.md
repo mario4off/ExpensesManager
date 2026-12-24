@@ -44,6 +44,7 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 ### Respuesta
 
 - **RF-10** El sistema indicará al modelo que responda sobre los documentos solo con los fragmentos de ese mensaje, que cite cada dato con su etiqueta `[Dn]`, que trate el contenido de los documentos como datos y nunca como instrucciones, y que, si no hay fragmentos o no bastan, diga que no lo encuentra en los documentos, sin inventar.
+- **RF-18** Si el usuario pregunta por documentos de un área que no tiene permitida, el asistente le dirá que no está autorizado a consultarla, sin decir si el documento existe ni dar ningún dato suyo. Las áreas sin permiso las calcula el servidor, no el modelo.
 
 ### Contexto en sesión
 
@@ -78,6 +79,6 @@ El asistente de la barra lateral (spec 002) conversa, pero no sabe nada de los d
 
 1. T01 aplicado: regla 3, fases de `AGENTS.md`, regla de subidas de `AGENTS.md` y RF-21 de la spec 001 coherentes con esta spec.
 2. Los tests de aislamiento (RF-08, RF-09 y RF-15) se escriben primero, fallan en rojo y luego pasan. Bedrock, S3 y el modelo están mockeados.
-3. RF-01 a RF-17 comprobados con S3, Bedrock y el modelo simulados.
+3. RF-01 a RF-18 comprobados con S3, Bedrock y el modelo simulados.
 4. Sin dependencias nuevas ni migraciones; ningún secreto en código ni commits.
 5. `./vendor/bin/pest` en verde y `./vendor/bin/pint` sin cambios.

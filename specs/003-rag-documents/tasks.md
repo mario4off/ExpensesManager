@@ -39,35 +39,38 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 - [x] **T09 — Conectar el chat.** `Assistant` usa `ConversationRunner` y trata los fallos de Bedrock como los de Ollama. **Test primero.** Depende de: T08. RF: RF-11, RF-13, RF-16
   **Hecho cuando:** la sesión guarda la pregunta y la respuesta sin fragmentos, un fallo de Bedrock muestra el error en español sin guardar nada y, en el panel, el usuario comprueba que responde sobre un documento.
 
+- [ ] **T10 — Avisar de la falta de permiso.** Si se ha buscado y al usuario le falta algún área, `ConversationRunner` añade tras `answer_prompt` un aviso con las áreas que no puede consultar; sin ninguna área, `system_prompt` dice que el usuario no está autorizado. **Test primero.** Depende de: T09. RF: RF-18
+  **Hecho cuando:** con el modelo y Bedrock simulados, un usuario de Facturas recibe el aviso de Seguros (y al revés), Bedrock solo busca en su área y un `admin` no recibe aviso; en el panel, el usuario comprueba la respuesta.
+
 ### Citas
 
-- [ ] **T10 — Citar los documentos.** El prompt pide citar con `[Dn]`; `ConversationRunner` cambia cada etiqueta por el nombre del archivo, descarta las que no existan y devuelve los `document_id` de las fuentes. **Test primero.** Depende de: T09. RF: RF-10, RF-11, RF-14
+- [ ] **T11 — Citar los documentos.** El prompt pide citar con `[Dn]`; `ConversationRunner` cambia cada etiqueta por el nombre del archivo, descarta las que no existan y devuelve los `document_id` de las fuentes. **Test primero.** Depende de: T09. RF: RF-10, RF-11, RF-14
   **Hecho cuando:** una cita válida muestra el nombre del archivo, una inventada desaparece y, si buscó sin citar, las fuentes son los documentos recuperados.
-- [ ] **T11 — Guardar las fuentes en la sesión.** `Assistant` guarda los `document_id` junto a la respuesta; el modelo no los recibe. **Test primero.** Depende de: T10. RF: RF-11
+- [ ] **T12 — Guardar las fuentes en la sesión.** `Assistant` guarda los `document_id` junto a la respuesta; el modelo no los recibe. **Test primero.** Depende de: T11. RF: RF-11
   **Hecho cuando:** la respuesta guardada lleva sus fuentes solo si las hay, y el texto enviado al modelo no las incluye.
 
 ### Repreguntas sobre un documento
 
-- [ ] **T12 — Listar los documentos ya citados.** `CitedDocuments`: a partir de las fuentes del historial, los documentos que existen y el usuario puede ver. **Test primero.** Depende de: T11. RF: RF-06
+- [ ] **T13 — Listar los documentos ya citados.** `CitedDocuments`: a partir de las fuentes del historial, los documentos que existen y el usuario puede ver. **Test primero.** Depende de: T12. RF: RF-06
   **Hecho cuando:** no aparecen los borrados ni los de un área no permitida, y dos archivos con el mismo nombre se distinguen por su factura o póliza.
-- [ ] **T13 — Elegir el documento en el router.** `SearchRouter` recibe esa lista y puede indicar `document`. **Test primero.** Depende de: T12. RF: RF-06, RF-08
+- [ ] **T14 — Elegir el documento en el router.** `SearchRouter` recibe esa lista y puede indicar `document`. **Test primero.** Depende de: T13. RF: RF-06, RF-08
   **Hecho cuando:** el router devuelve el documento elegido y un nombre fuera de la lista se ignora.
-- [ ] **T14 — Buscar solo en ese documento.** `ConversationRunner` pasa el documento elegido a `DocumentRetriever`, que ya sabe filtrar por él. **Test primero.** Depende de: T13. RF: RF-08
+- [ ] **T15 — Buscar solo en ese documento.** `ConversationRunner` pasa el documento elegido a `DocumentRetriever`, que ya sabe filtrar por él. **Test primero.** Depende de: T14. RF: RF-08
   **Hecho cuando:** con Bedrock simulado, el filtro lleva el `document_id` elegido además de las áreas, y sin documento lleva solo las áreas.
 
 ## Fase 5 — Interfaz
 
-- [ ] **T15 — Mostrar las fuentes en el panel.** Bajo cada respuesta, nombre del archivo y factura o póliza, solo de los documentos que el usuario puede ver. **Test primero.** Depende de: T11. RF: RF-14, RF-15
+- [ ] **T16 — Mostrar las fuentes en el panel.** Bajo cada respuesta, nombre del archivo y factura o póliza, solo de los documentos que el usuario puede ver. **Test primero.** Depende de: T12. RF: RF-14, RF-15
   **Hecho cuando:** se ven las fuentes de la respuesta, un saludo no muestra ninguna y no aparece un documento sin permiso.
-- [ ] **T16 — Añadir "Abrir registro".** Enlace a la edición de la factura o póliza, solo si el usuario puede ver el registro. **Test primero.** Depende de: T15. RF: RF-15
+- [ ] **T17 — Añadir "Abrir registro".** Enlace a la edición de la factura o póliza, solo si el usuario puede ver el registro. **Test primero.** Depende de: T16. RF: RF-15
   **Hecho cuando:** sin permiso no aparece el enlace y, en el panel, lleva al registro correcto.
 
 ## Cierre
 
-- [ ] **T17 — Quitar `max_tool_calls`.** Se borra de `config/assistant.php` y de `.env.example`: el router hace una sola búsqueda. Depende de: T09. RF: RF-07
+- [ ] **T18 — Quitar `max_tool_calls`.** Se borra de `config/assistant.php` y de `.env.example`: el router hace una sola búsqueda. Depende de: T09. RF: RF-07
   **Hecho cuando:** no queda ninguna referencia en el código ni en la configuración.
-- [ ] **T18 — Verificación final.** Depende de: T04, T14, T16, T17. RF: RF-01 a RF-17
-  **Hecho cuando:** RF-01 a RF-17 están comprobados con los servicios simulados, `./vendor/bin/pest` está en verde y `./vendor/bin/pint` no cambia nada.
+- [ ] **T19 — Verificación final.** Depende de: T04, T10, T15, T17, T18. RF: RF-01 a RF-18
+  **Hecho cuando:** RF-01 a RF-18 están comprobados con los servicios simulados, `./vendor/bin/pest` está en verde y `./vendor/bin/pint` no cambia nada.
 
 ## Cobertura de RF
 
@@ -75,14 +78,15 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 |----|--------|
 | RF-01, RF-02 | T03 |
 | RF-03, RF-04, RF-05 | T04 |
-| RF-06 | T07, T08, T12, T13 |
-| RF-07 | T07, T17 |
-| RF-08 | T05, T13, T14 |
+| RF-06 | T07, T08, T13, T14 |
+| RF-07 | T07, T18 |
+| RF-08 | T05, T14, T15 |
 | RF-09 | T05 |
-| RF-10 | T08, T10 |
-| RF-11 | T09, T10, T11 |
+| RF-10 | T08, T11 |
+| RF-11 | T09, T11, T12 |
 | RF-13 | T08, T09 |
-| RF-14 | T10, T15 |
-| RF-15 | T15, T16 |
+| RF-14 | T11, T16 |
+| RF-15 | T16, T17 |
 | RF-16 | T09 |
 | RF-17 | T02 |
+| RF-18 | T10 |

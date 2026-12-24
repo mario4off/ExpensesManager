@@ -1,6 +1,6 @@
 # Plan 003 — RAG sobre documentos con router de búsqueda
 
-Implementa `spec.md` (RF-01 a RF-17; RF-12 retirado). Respeta `docs/constitution.md` con las enmiendas de T01. Las tareas se ejecutan una a una cuando el usuario lo indique.
+Implementa `spec.md` (RF-01 a RF-18; RF-12 retirado). Respeta `docs/constitution.md` con las enmiendas de T01. Las tareas se ejecutan una a una cuando el usuario lo indique.
 
 ## Punto de partida
 
@@ -28,7 +28,7 @@ Implementa `spec.md` (RF-01 a RF-17; RF-12 retirado). Respeta `docs/constitution
 | 4 | Recuperación | `App\Services\Rag\DocumentRetriever`: `Retrieve` con filtro de áreas, y de `document_id` si se acota a un documento, y verificación en MySQL; devuelve `RetrievedFragment` (documento, registro, etiqueta, texto) | RF-08, RF-09 |
 | 5 | Contrato del modelo | `ChatModel::reply(array $messages, array $tools = []): ChatReply` (`content`, `toolCalls`); `OllamaChatModel` envía `tools` y lee `message.tool_calls` | RF-06 |
 | 6 | Router | `App\Services\Assistant\SearchRouter`: con `ChatModel::reply()` sin herramientas, devuelve si hay que buscar, la consulta y el documento; `CitedDocuments` le da la lista de documentos citados | RF-06, RF-07 |
-| 7 | Orquestación | `App\Services\Assistant\ConversationRunner`: router, búsqueda, respuesta con los fragmentos y citas, en ese orden | RF-10, RF-11, RF-13, RF-16 |
+| 7 | Orquestación | `App\Services\Assistant\ConversationRunner`: router, búsqueda, respuesta con los fragmentos y citas, en ese orden | RF-10, RF-11, RF-13, RF-16, RF-18 |
 | 8 | Fuentes | Bloque de fuentes en `resources/views/livewire/assistant-sidebar.blade.php` con "Abrir registro" según el permiso | RF-14, RF-15 |
 
 ## Flujo de un mensaje
@@ -39,7 +39,7 @@ usuario escribe
       └─ ConversationRunner
           1. SearchRouter: ¿buscar? consulta y documento citado      (sin áreas, se salta)
           2. si hay que buscar: DocumentRetriever → verificar en MySQL → [D1..Dk]
-          3. ChatModel::reply(prompt + historial + fragmentos delimitados)
+          3. ChatModel::reply(prompt + aviso de áreas sin permiso, si buscó y le falta alguna + fragmentos delimitados + historial)
           4. citas [Dn] → nombre de archivo; fuentes
       └─ guardar en sesión: usuario y asistente (+ document_id de las fuentes)
 ```
@@ -71,6 +71,7 @@ Si falla Bedrock u Ollama en cualquier paso, no se guarda nada de ese mensaje y 
 
 - **Modelo pequeño:** el router puede equivocarse al decidir o al reescribir, y la respuesta puede leer mal los fragmentos.
 - **Inyección desde documentos:** un PDF puede contener instrucciones. Los fragmentos van delimitados y el prompt los declara datos; el aislamiento no depende del modelo.
+- **Aviso de falta de permiso:** lo redacta el modelo y puede fallar; no se filtra nada, porque los fragmentos de esa área nunca le llegan. Preguntar por un área sin permiso sigue costando una búsqueda.
 - **Ingestas simultáneas:** Bedrock rechaza una ingesta si hay otra en curso. El job vuelve a la cola pasado un minuto, hasta 10 intentos; si se agotan, queda en el log y se resuelve con `assistant:sync-documents`.
 - **Seguimientos:** dependen de que el router reescriba bien. Si no indica `document`, se busca en todas las áreas y puede traer otra factura; la fuente mostrada permite verlo. Un documento deja de ofrecerse cuando su mensaje sale de `history_limit`.
 - **Retraso de indexación:** un documento nuevo no es consultable hasta que termina la ingesta. El asistente no lo sabe; se documenta.
@@ -84,6 +85,7 @@ Solo aislamiento entre áreas (regla 8), escritos antes del código y verificado
 - **Router (RF-06, RF-07):** con un `ChatModel` simulado: un saludo no busca, una pregunta busca con la consulta reescrita y una decisión ilegible busca con el mensaje.
 - **Documento (RF-06, RF-08):** solo se ofrecen documentos citados que el usuario puede ver; el filtro se suma al de área y un nombre fuera de la lista se ignora.
 - **Verificación (RF-09):** se descartan los resultados de otra área, con metadatos que no coinciden con `documents`, de documentos borrados o sin registro.
+- **Aviso (RF-18):** el modelo recibe el aviso del área que le falta al usuario, Bedrock solo busca en las permitidas y un usuario con todas las áreas no recibe aviso.
 - **Fuentes (RF-15):** "Abrir registro" no aparece para un registro que el usuario no puede ver.
 
 El resto (indexación, sincronización, respuestas, interfaz) se comprueba con los servicios simulados.
@@ -107,3 +109,4 @@ El resto (indexación, sincronización, respuestas, interfaz) se comprueba con l
 | RF-14, RF-15 | 8 |
 | RF-16 | 7 |
 | RF-17 | 1 |
+| RF-18 | 7 |
