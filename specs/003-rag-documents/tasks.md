@@ -51,7 +51,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 ### Repreguntas sobre un documento
 
-- [ ] **T13 — Listar los documentos ya citados.** `CitedDocuments`: a partir de las fuentes del historial, los documentos que existen y el usuario puede ver. **Test primero.** Depende de: T12. RF: RF-06
+- [x] **T13 — Listar los documentos ya citados.** `CitedDocuments`: a partir de las fuentes del historial, los documentos que existen y el usuario puede ver. **Test primero.** Depende de: T12. RF: RF-06
   **Hecho cuando:** no aparecen los borrados ni los de un área no permitida, y dos archivos con el mismo nombre se distinguen por su factura o póliza.
 - [ ] **T14 — Elegir el documento en el router.** `SearchRouter` recibe esa lista y puede indicar `document`. **Test primero.** Depende de: T13. RF: RF-06, RF-08
   **Hecho cuando:** el router devuelve el documento elegido y un nombre fuera de la lista se ignora.
