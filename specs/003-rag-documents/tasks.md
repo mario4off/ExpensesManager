@@ -44,7 +44,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 
 ### Citas
 
-- [ ] **T11 — Citar los documentos.** El prompt pide citar con `[Dn]`; `ConversationRunner` cambia cada etiqueta por el nombre del archivo, descarta las que no existan y devuelve los `document_id` de las fuentes. **Test primero.** Depende de: T09. RF: RF-10, RF-11, RF-14
+- [x] **T11 — Citar los documentos.** El prompt pide citar con `[Dn]`; `ConversationRunner` cambia cada etiqueta por el nombre del archivo, descarta las que no existan y devuelve los `document_id` de las fuentes. **Test primero.** Depende de: T09. RF: RF-10, RF-11, RF-14
   **Hecho cuando:** una cita válida muestra el nombre del archivo, una inventada desaparece y, si buscó sin citar, las fuentes son los documentos recuperados.
 - [ ] **T12 — Guardar las fuentes en la sesión.** `Assistant` guarda los `document_id` junto a la respuesta; el modelo no los recibe. **Test primero.** Depende de: T11. RF: RF-11
   **Hecho cuando:** la respuesta guardada lleva sus fuentes solo si las hay, y el texto enviado al modelo no las incluye.

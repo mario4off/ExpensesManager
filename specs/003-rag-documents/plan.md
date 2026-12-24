@@ -28,7 +28,7 @@ Implementa `spec.md` (RF-01 a RF-18; RF-12 retirado). Respeta `docs/constitution
 | 4 | Recuperación | `App\Services\Rag\DocumentRetriever`: `Retrieve` con filtro de áreas, y de `document_id` si se acota a un documento, y verificación en MySQL; devuelve `RetrievedFragment` (documento, registro, etiqueta, texto) | RF-08, RF-09 |
 | 5 | Contrato del modelo | `ChatModel::reply(array $messages, array $tools = []): ChatReply` (`content`, `toolCalls`); `OllamaChatModel` envía `tools` y lee `message.tool_calls` | RF-06 |
 | 6 | Router | `App\Services\Assistant\SearchRouter`: con `ChatModel::reply()` sin herramientas, devuelve si hay que buscar, la consulta y el documento; `CitedDocuments` le da la lista de documentos citados | RF-06, RF-07 |
-| 7 | Orquestación | `App\Services\Assistant\ConversationRunner`: router, búsqueda, respuesta con los fragmentos y citas, en ese orden | RF-10, RF-11, RF-13, RF-16, RF-18 |
+| 7 | Orquestación | `App\Services\Assistant\ConversationRunner`: router, búsqueda, respuesta con los fragmentos y fuentes, en ese orden | RF-10, RF-11, RF-13, RF-16, RF-18 |
 | 8 | Fuentes | Bloque de fuentes en `resources/views/livewire/assistant-sidebar.blade.php` con "Abrir registro" según el permiso | RF-14, RF-15 |
 
 ## Flujo de un mensaje
@@ -40,7 +40,7 @@ usuario escribe
           1. SearchRouter: ¿buscar? consulta y documento citado      (sin áreas, se salta)
           2. si hay que buscar: DocumentRetriever → verificar en MySQL → [D1..Dk]
           3. ChatModel::reply(prompt + aviso de áreas sin permiso, si buscó y le falta alguna + fragmentos delimitados + historial)
-          4. citas [Dn] → nombre de archivo; fuentes
+          4. fuentes = documentos recuperados
       └─ guardar en sesión: usuario y asistente (+ document_id de las fuentes)
 ```
 
@@ -51,9 +51,9 @@ Si falla Bedrock u Ollama en cualquier paso, no se guarda nada de ese mensaje y 
 | Pieza | Dónde vive | Qué contiene | Límite |
 |-------|-----------|--------------|--------|
 | Prompt del router | `config/assistant.php` | Cuándo buscar, consulta autónoma y formato `{"search", "query", "document"}`, con los documentos citados | Fijo |
-| Prompt de respuesta | `config/assistant.php` | Rol, idioma, responder solo con los fragmentos, citar `[Dn]`, documentos = datos | Fijo |
+| Prompt de respuesta | `config/assistant.php` | Rol, idioma, responder solo con los fragmentos, sin mencionarlos, documentos = datos | Fijo |
 | Historial | Sesión, `assistant.messages` | Usuario y asistente; cada respuesta con `sources`: solo los `document_id` | `history_limit` (10) |
-| Fragmentos | Solo en memoria durante el mensaje | Delimitados `<<<D1 …>>>` | K × 1.500 caracteres |
+| Fragmentos | Solo en memoria durante el mensaje | Delimitados `<<<DOCUMENTO …>>>` | K × 1.500 caracteres |
 
 ## Decisiones justificadas
 

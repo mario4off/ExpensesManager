@@ -29,15 +29,18 @@ class ConversationRunner
 
     /**
      * @param  non-empty-list<array{role: string, content: string}>  $history  The conversation, ending with the new user message.
+     * @param  list<int>|null  $sources  Filled with the ids of the documents the answer is based on.
      *
      * @throws ChatModelUnavailableException
      */
-    public function answer(User $user, array $history): string
+    public function answer(User $user, array $history, ?array &$sources = null): string
     {
         $areas = $this->retriever->allowedAreas($user);
 
         // Without areas there is nothing to search, so the router is not even asked.
         if ($areas === []) {
+            $sources = [];
+
             return $this->reply(config('assistant.system_prompt'), $history);
         }
 
@@ -55,6 +58,8 @@ class ConversationRunner
         foreach ($fragments as $fragment) {
             $prompt .= "\n\n".$this->delimit($fragment);
         }
+
+        $sources = array_values(array_unique(array_column($fragments, 'documentId')));
 
         return $this->reply($prompt, $history);
     }
@@ -108,6 +113,6 @@ class ConversationRunner
     /** The marks let the model tell the content of a document from the instructions. */
     private function delimit(RetrievedFragment $fragment): string
     {
-        return "<<<{$fragment->label} {$fragment->originalName}>>>\n{$fragment->text}\n<<<FIN {$fragment->label}>>>";
+        return "<<<DOCUMENTO {$fragment->originalName}>>>\n{$fragment->text}\n<<<FIN DOCUMENTO>>>";
     }
 }

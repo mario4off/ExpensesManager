@@ -55,7 +55,7 @@ it('gives the model the fragments found with the query of the router', function 
         ->and($bedrock->getLastCommand()['retrievalQuery'])->toBe(['text' => 'consumo de la factura de Aqualia'])
         ->and($calls[1][0]['role'])->toBe('system')
         ->and($calls[1][0]['content'])->toStartWith(config('assistant.answer_prompt'))
-        ->toContain("<<<D1 {$document->original_name}>>>\nConsumo: 320 kWh\n<<<FIN D1>>>")
+        ->toContain("<<<DOCUMENTO {$document->original_name}>>>\nConsumo: 320 kWh\n<<<FIN DOCUMENTO>>>")
         ->and(array_slice($calls[1], 1))->toBe($history);
 });
 
@@ -69,4 +69,29 @@ it('neither routes nor searches for a user without areas', function () {
     expect($answer)->toBe('No tengo acceso a documentos.')
         ->and($bedrock)->toHaveCount(3)
         ->and($calls[0])->toBe([['role' => 'system', 'content' => config('assistant.system_prompt')], ...$history]);
+});
+
+it('returns the retrieved documents as sources, each one once', function () {
+    $first = linkedDocument('invoices');
+    $second = linkedDocument('invoices');
+    fakeModel($calls, '{"search": true, "query": "consumo"}', 'Son 320 kWh.');
+    // Two fragments of the same document are a single source.
+    fakeSearch(searchResult($first), searchResult($second), searchResult($first, text: 'Importe: 40 €'));
+    $history = [['role' => 'user', 'content' => '¿Cuál es el consumo?']];
+    $sources = null;
+
+    app(ConversationRunner::class)->answer(User::factory()->invoices()->create(), $history, $sources);
+
+    expect($sources)->toBe([$first->id, $second->id])
+        ->and($calls[1][0]['content'])->not->toContain('D1');
+});
+
+it('returns no sources when it did not search', function () {
+    fakeModel($calls, '{"search": false, "query": ""}', '¡Hola!');
+    fakeSearch();
+    $sources = null;
+
+    app(ConversationRunner::class)->answer(User::factory()->invoices()->create(), [['role' => 'user', 'content' => 'Hola']], $sources);
+
+    expect($sources)->toBe([]);
 });
