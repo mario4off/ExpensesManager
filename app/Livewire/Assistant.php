@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Services\Assistant\ConversationRunner;
 use App\Services\Chat\ChatModelUnavailableException;
 use Aws\Exception\AwsException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
@@ -32,7 +33,7 @@ abstract class Assistant extends Component
         $history = $this->latest($history);
 
         try {
-            $reply = $runner->answer(auth()->user(), $history);
+            $reply = $runner->answer(auth()->user(), $this->withoutSources($history), $sources);
         } catch (ChatModelUnavailableException|AwsException $exception) {
             report($exception);
 
@@ -47,7 +48,13 @@ abstract class Assistant extends Component
             Log::debug('Assistant answer.', ['user_id' => auth()->id(), 'question' => trim($this->message), 'answer' => $reply]);
         }
 
-        session()->put(self::SESSION_KEY, $this->latest([...$history, ['role' => 'assistant', 'content' => $reply]]));
+        $answer = ['role' => 'assistant', 'content' => $reply];
+
+        if ($sources !== []) {
+            $answer['sources'] = $sources;
+        }
+
+        session()->put(self::SESSION_KEY, $this->latest([...$history, $answer]));
 
         $this->message = '';
     }
@@ -65,7 +72,7 @@ abstract class Assistant extends Component
      * The history is read from the session on every render and never held in a
      * public property, so the client cannot tamper with what is sent to the model.
      *
-     * @return array<int, array{role: string, content: string}>
+     * @return array<int, array{role: string, content: string, sources?: list<int>}>
      */
     public function messages(): array
     {
@@ -73,8 +80,19 @@ abstract class Assistant extends Component
     }
 
     /**
-     * @param  array<int, array{role: string, content: string}>  $messages
+     * The sources are only for the application: the model gets the text alone.
+     *
+     * @param  array<int, array{role: string, content: string, sources?: list<int>}>  $messages
      * @return array<int, array{role: string, content: string}>
+     */
+    private function withoutSources(array $messages): array
+    {
+        return array_map(fn (array $message) => Arr::only($message, ['role', 'content']), $messages);
+    }
+
+    /**
+     * @param  array<int, array{role: string, content: string, sources?: list<int>}>  $messages
+     * @return array<int, array{role: string, content: string, sources?: list<int>}>
      */
     private function latest(array $messages): array
     {

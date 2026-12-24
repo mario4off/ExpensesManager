@@ -35,7 +35,7 @@ it('answers from the documents and keeps only the question and the answer', func
     expect($bedrock)->toHaveCount(2)
         ->and(session('assistant.messages'))->toBe([
             ['role' => 'user', 'content' => '¿Qué consumo tiene la factura?'],
-            ['role' => 'assistant', 'content' => 'Son 320 kWh.'],
+            ['role' => 'assistant', 'content' => 'Son 320 kWh.', 'sources' => [$document->id]],
         ]);
 });
 
@@ -60,4 +60,41 @@ it('shows an error and stores nothing when Bedrock fails', function () {
         ->assertSet('error', 'El asistente no está disponible ahora mismo. Inténtalo de nuevo en unos minutos.');
 
     expect(session('assistant.messages'))->toBe($previous);
+});
+
+it('stores the sources with the answer', function () {
+    $document = linkedDocument('invoices');
+    fakeSearch(searchResult($document));
+    $model = Mockery::mock(ChatModel::class);
+    $model->shouldReceive('reply')->twice()->andReturn(
+        new ChatReply('{"search": true, "query": "consumo"}'),
+        new ChatReply('Son 320 kWh.'),
+    );
+    app()->instance(ChatModel::class, $model);
+
+    Livewire::test(AssistantSidebar::class)->set('message', '¿Qué consumo tiene?')->call('send');
+
+    expect(session('assistant.messages.1'))->toBe(['role' => 'assistant', 'content' => 'Son 320 kWh.', 'sources' => [$document->id]]);
+});
+
+it('stores no sources key when there are none and never sends them to the model', function () {
+    fakeSearch();
+    $calls = [];
+    $model = Mockery::mock(ChatModel::class);
+    $model->shouldReceive('reply')->twice()->andReturnUsing(function (array $messages) use (&$calls) {
+        $calls[] = $messages;
+
+        return new ChatReply(count($calls) === 1 ? '{"search": false, "query": ""}' : '¡De nada!');
+    });
+    app()->instance(ChatModel::class, $model);
+    session()->put('assistant.messages', [
+        ['role' => 'user', 'content' => '¿Qué consumo tiene?'],
+        ['role' => 'assistant', 'content' => 'Son 320 kWh.', 'sources' => [7]],
+    ]);
+
+    Livewire::test(AssistantSidebar::class)->set('message', 'Gracias')->call('send');
+
+    expect(session('assistant.messages.3'))->toBe(['role' => 'assistant', 'content' => '¡De nada!'])
+        ->and(session('assistant.messages.1.sources'))->toBe([7])
+        ->and(json_encode($calls))->not->toContain('sources');
 });
