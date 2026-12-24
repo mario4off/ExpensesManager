@@ -32,7 +32,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
   **Hecho cuando:** con la respuesta de Ollama simulada, una llamada a herramienta devuelve un `toolCall` con argumentos y un texto normal llega sin herramientas.
 ### Buscar y responder
 
-- [ ] **T07 — Decidir si hay que buscar.** `SearchRouter` y su prompt: una llamada al modelo que devuelve si se busca y con qué consulta. Aún no se conecta al chat. **Test primero.** Depende de: T06. RF: RF-06, RF-07
+- [x] **T07 — Decidir si hay que buscar.** `SearchRouter` y su prompt: una llamada al modelo que devuelve si se busca y con qué consulta. Aún no se conecta al chat. **Test primero.** Depende de: T06. RF: RF-06, RF-07
   **Hecho cuando:** con el modelo simulado, un saludo no pide búsqueda, una pregunta devuelve su consulta y una respuesta ilegible busca con el mensaje del usuario.
 - [ ] **T08 — Responder con los fragmentos.** `ConversationRunner`: router, `DocumentRetriever` si hay que buscar, y respuesta con los fragmentos delimitados. Prompt: responder solo con ellos y no inventar. Sin citas y aún sin conectar al chat. **Test primero.** Depende de: T05, T07. RF: RF-06, RF-10, RF-13
   **Hecho cuando:** con el modelo y Bedrock simulados, si no hay que buscar no se llama a Bedrock, si hay que buscar el modelo recibe los fragmentos, y sin áreas permitidas no hay router ni búsqueda.
