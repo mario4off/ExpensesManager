@@ -39,7 +39,7 @@ Divide `plan.md` en tareas de menos de 30 minutos, ordenadas por dependencia. Ca
 - [x] **T09 — Conectar el chat.** `Assistant` usa `ConversationRunner` y trata los fallos de Bedrock como los de Ollama. **Test primero.** Depende de: T08. RF: RF-11, RF-13, RF-16
   **Hecho cuando:** la sesión guarda la pregunta y la respuesta sin fragmentos, un fallo de Bedrock muestra el error en español sin guardar nada y, en el panel, el usuario comprueba que responde sobre un documento.
 
-- [ ] **T10 — Avisar de la falta de permiso.** Si se ha buscado y al usuario le falta algún área, `ConversationRunner` añade tras `answer_prompt` un aviso con las áreas que no puede consultar; sin ninguna área, `system_prompt` dice que el usuario no está autorizado. **Test primero.** Depende de: T09. RF: RF-18
+- [x] **T10 — Avisar de la falta de permiso.** Si se ha buscado y al usuario le falta algún área, `ConversationRunner` añade tras `answer_prompt` un aviso con las áreas que no puede consultar; sin ninguna área, `system_prompt` dice que el usuario no está autorizado. **Test primero.** Depende de: T09. RF: RF-18
   **Hecho cuando:** con el modelo y Bedrock simulados, un usuario de Facturas recibe el aviso de Seguros (y al revés), Bedrock solo busca en su área y un `admin` no recibe aviso; en el panel, el usuario comprueba la respuesta.
 
 ### Citas

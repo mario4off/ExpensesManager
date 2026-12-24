@@ -15,6 +15,12 @@ use Illuminate\Support\Facades\Log;
  */
 class ConversationRunner
 {
+    /** How each area is named to the user. */
+    private const AREA_NAMES = [
+        'invoices' => 'Facturas',
+        'insurance_policies' => 'Seguros (pólizas)',
+    ];
+
     public function __construct(
         private ChatModel $model,
         private SearchRouter $router,
@@ -28,8 +34,10 @@ class ConversationRunner
      */
     public function answer(User $user, array $history): string
     {
+        $areas = $this->retriever->allowedAreas($user);
+
         // Without areas there is nothing to search, so the router is not even asked.
-        if ($this->retriever->allowedAreas($user) === []) {
+        if ($areas === []) {
             return $this->reply(config('assistant.system_prompt'), $history);
         }
 
@@ -40,11 +48,30 @@ class ConversationRunner
 
         $this->log($decision, $fragments);
 
+        if ($decision->search) {
+            $prompt .= $this->unauthorizedNotice($areas);
+        }
+
         foreach ($fragments as $fragment) {
             $prompt .= "\n\n".$this->delimit($fragment);
         }
 
         return $this->reply($prompt, $history);
+    }
+
+    /**
+     * Without it the model would say that a document of a forbidden area does
+     * not exist. It only explains: the search is already limited to the areas.
+     *
+     * @param  list<string>  $areas  The areas the user can see.
+     */
+    private function unauthorizedNotice(array $areas): string
+    {
+        $missing = array_diff_key(self::AREA_NAMES, array_flip($areas));
+
+        return $missing === []
+            ? ''
+            : "\n\n".str_replace(':areas', implode(', ', $missing), config('assistant.unauthorized_notice'));
     }
 
     /**
