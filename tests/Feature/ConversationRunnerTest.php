@@ -1,0 +1,72 @@
+<?php
+
+use App\Models\User;
+use App\Services\Assistant\ConversationRunner;
+use App\Services\Chat\ChatModel;
+use App\Services\Chat\ChatReply;
+use Database\Seeders\RoleSeeder;
+
+beforeEach(function () {
+    $this->seed(RoleSeeder::class);
+    config(['services.bedrock.knowledge_base_id' => 'KB00000001', 'services.bedrock.results' => 5]);
+});
+
+/** Simulate a model that gives these replies in order, keeping what it received. */
+function fakeModel(?array &$calls, string ...$replies): void
+{
+    $calls = [];
+    $model = Mockery::mock(ChatModel::class);
+    $model->shouldReceive('reply')->times(count($replies))->andReturnUsing(
+        function (array $messages) use (&$calls, &$replies): ChatReply {
+            $calls[] = $messages;
+
+            return new ChatReply(array_shift($replies));
+        },
+    );
+
+    app()->instance(ChatModel::class, $model);
+}
+
+it('answers without calling Bedrock when the router says not to search', function () {
+    fakeModel($calls, '{"search": false, "query": ""}', '¡Hola!');
+    $bedrock = fakeSearch();
+    $history = [['role' => 'user', 'content' => 'Hola']];
+
+    $answer = app(ConversationRunner::class)->answer(User::factory()->invoices()->create(), $history);
+
+    expect($answer)->toBe('¡Hola!')
+        ->and($bedrock)->toHaveCount(3)
+        ->and($calls[1])->toBe([['role' => 'system', 'content' => config('assistant.answer_prompt')], ...$history]);
+});
+
+it('gives the model the fragments found with the query of the router', function () {
+    $document = linkedDocument('invoices');
+    fakeModel($calls, '{"search": true, "query": "consumo de la factura de Aqualia"}', 'Son 320 kWh.');
+    $bedrock = fakeSearch(searchResult($document));
+    $history = [
+        ['role' => 'user', 'content' => '¿Tienes la factura de Aqualia?'],
+        ['role' => 'assistant', 'content' => 'Sí.'],
+        ['role' => 'user', 'content' => '¿y el consumo?'],
+    ];
+
+    $answer = app(ConversationRunner::class)->answer(User::factory()->invoices()->create(), $history);
+
+    expect($answer)->toBe('Son 320 kWh.')
+        ->and($bedrock->getLastCommand()['retrievalQuery'])->toBe(['text' => 'consumo de la factura de Aqualia'])
+        ->and($calls[1][0]['role'])->toBe('system')
+        ->and($calls[1][0]['content'])->toStartWith(config('assistant.answer_prompt'))
+        ->toContain("<<<D1 {$document->original_name}>>>\nConsumo: 320 kWh\n<<<FIN D1>>>")
+        ->and(array_slice($calls[1], 1))->toBe($history);
+});
+
+it('neither routes nor searches for a user without areas', function () {
+    fakeModel($calls, 'No tengo acceso a documentos.');
+    $bedrock = fakeSearch();
+    $history = [['role' => 'user', 'content' => '¿Cuánto es la factura de Aqualia?']];
+
+    $answer = app(ConversationRunner::class)->answer(User::factory()->create(), $history);
+
+    expect($answer)->toBe('No tengo acceso a documentos.')
+        ->and($bedrock)->toHaveCount(3)
+        ->and($calls[0])->toBe([['role' => 'system', 'content' => config('assistant.system_prompt')], ...$history]);
+});
